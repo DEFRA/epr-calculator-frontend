@@ -8,15 +8,34 @@ namespace EPR.Calculator.Frontend.UnitTests.ViewModels;
 public class CalculationRunViewModelTests
 {
     [TestMethod]
-    public void RunDetailLink_WhenRunIsStillRunning_HasNoLink()
+    public void Status_WhenUnclassifiedRunHasFinished_IsReadyForClassificationInBlue()
     {
         // Arrange
         var viewModel = new CalculationRunViewModel
         {
-            Run = new CalculatorRunDto { RunId = 7, CalculationRunStatus = CalculationRunStatus.Started }
+            Run = new CalculatorRunDto { RunId = 1, RunClassification = RunClassification.None, CalculationRunStatus = CalculationRunStatus.Completed }
         };
 
         // Assert
+        Assert.IsTrue(viewModel.HasTag);
+        Assert.AreEqual("govuk-tag", viewModel.TagStyle);
+        Assert.AreEqual("Ready for classification", viewModel.Run.ClassificationStatusLabel);
+    }
+
+    [TestMethod]
+    [DataRow(CalculationRunStatus.None)]
+    [DataRow(CalculationRunStatus.Started)]
+    public void Status_WhenRunIsQueuedOrRunning_IsRunningInGreenWithNoLink(CalculationRunStatus status)
+    {
+        // Arrange
+        var viewModel = new CalculationRunViewModel
+        {
+            Run = new CalculatorRunDto { RunId = 7, RunClassification = RunClassification.None, CalculationRunStatus = status }
+        };
+
+        // Assert
+        Assert.AreEqual("govuk-tag govuk-tag--green", viewModel.TagStyle);
+        Assert.AreEqual("Running", viewModel.Run.ClassificationStatusLabel);
         Assert.IsFalse(viewModel.HasLink);
     }
 }
