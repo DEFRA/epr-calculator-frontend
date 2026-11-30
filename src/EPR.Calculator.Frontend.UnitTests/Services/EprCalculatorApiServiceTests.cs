@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using Microsoft.AspNetCore.WebUtilities;
@@ -237,15 +238,15 @@ public class EprCalculatorApiServiceTests
     {
         // Arrange
         _messageHandler.ResponseFactory = _ => RawJsonResponse(
-            "[{\"runId\":1,\"createdAt\":\"2026-09-10T10:57:49\"}]");
+            "{\"records\":[{\"runId\":1,\"createdAt\":\"2026-09-10T10:57:49\"}],\"totalRecords\":1,\"page\":1,\"pageSize\":10}");
 
         // Act
-        var result = await _service.FindCalculatorRuns(new RelativeYear(2026));
+        var result = await _service.FindCalculatorRuns(new RelativeYear(2026), 1, 10, CalculatorRunsSort.Newest);
 
         // Assert
-        Assert.AreEqual(1, result.Count);
-        Assert.AreEqual(DateTimeKind.Utc, result[0].CreatedAt.Kind);
-        Assert.AreEqual(new DateTime(2026, 9, 10, 10, 57, 49, DateTimeKind.Utc), result[0].CreatedAt);
+        Assert.AreEqual(1, result.Records.Count);
+        Assert.AreEqual(DateTimeKind.Utc, result.Records[0].CreatedAt.Kind);
+        Assert.AreEqual(new DateTime(2026, 9, 10, 10, 57, 49, DateTimeKind.Utc), result.Records[0].CreatedAt);
     }
 
     [TestMethod]
@@ -253,24 +254,34 @@ public class EprCalculatorApiServiceTests
     {
         // Arrange
         var relativeYear = new RelativeYear(2026);
-        var expectedRuns = new[]
+        var expectedRuns = new CalculatorRunsPageDto
         {
-            new CalculatorRunDto { RunId = 1, RunName = "run-1" },
-            new CalculatorRunDto { RunId = 2, RunName = "run-2" },
+            Records =
+            [
+                new CalculatorRunDto { RunId = 1, RunName = "run-1" },
+                new CalculatorRunDto { RunId = 2, RunName = "run-2" },
+            ],
+            TotalRecords = 27,
+            PageNumber = 2,
+            PageSize = 25
         };
         _messageHandler.ResponseFactory = _ => JsonResponse(HttpStatusCode.OK, expectedRuns);
 
         // Act
-        var result = await _service.FindCalculatorRuns(relativeYear);
+        var result = await _service.FindCalculatorRuns(relativeYear, 2, 25, CalculatorRunsSort.Oldest);
 
         // Assert
-        CollectionAssert.AreEqual(new[] { 1, 2 }, result.Select(run => run.RunId).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 2 }, result.Records.Select(run => run.RunId).ToArray());
+        Assert.AreEqual(27, result.TotalRecords);
         Assert.IsNotNull(_messageHandler.LastRequest);
         Assert.AreEqual(HttpMethod.Get, _messageHandler.LastRequest!.Method);
         Assert.AreEqual("/v1/calculatorRuns", _messageHandler.LastRequest.RequestUri?.AbsolutePath);
 
         var query = QueryHelpers.ParseQuery(_messageHandler.LastRequest.RequestUri!.Query);
         Assert.AreEqual(relativeYear.ToString(), query["relativeYear"].ToString());
+        Assert.AreEqual("2", query["pageNumber"].ToString());
+        Assert.AreEqual("25", query["pageSize"].ToString());
+        Assert.AreEqual("Oldest", query["sort"].ToString());
     }
 
     [TestMethod]
@@ -280,19 +291,24 @@ public class EprCalculatorApiServiceTests
         _messageHandler.ResponseFactory = _ => new HttpResponseMessage(HttpStatusCode.InternalServerError);
 
         // Act
-        var result = await _service.FindCalculatorRuns(new RelativeYear(2026));
+        var result = await _service.FindCalculatorRuns(new RelativeYear(2026), 3, 10, CalculatorRunsSort.Newest);
 
         // Assert
-        Assert.AreEqual(0, result.Count);
+        Assert.AreEqual(0, result.Records.Count);
+        Assert.AreEqual(0, result.TotalRecords);
+        Assert.AreEqual(3, result.PageNumber);
     }
 
     [TestMethod]
     public async Task CheckIfRunNameExists_True_WhenFound()
     {
         // Arrange
-        var expectedRuns = new[]
+        var expectedRuns = new CalculatorRunsPageDto
         {
-            new CalculatorRunDto { RunId = 1, RunName = "run-1" }
+            Records = [new CalculatorRunDto { RunId = 1, RunName = "run-1" }],
+            TotalRecords = 1,
+            PageNumber = 1,
+            PageSize = 1
         };
         _messageHandler.ResponseFactory = _ => JsonResponse(HttpStatusCode.OK, expectedRuns);
 
@@ -307,13 +323,15 @@ public class EprCalculatorApiServiceTests
 
         var query = QueryHelpers.ParseQuery(_messageHandler.LastRequest.RequestUri!.Query);
         Assert.AreEqual("run-1", query["runName"].ToString());
+        Assert.AreEqual("true", query["includeDeleted"].ToString());
+        Assert.AreEqual("1", query["pageSize"].ToString());
     }
 
     [TestMethod]
     public async Task CheckIfRunNameExists_False_WhenNotFound()
     {
         // Arrange
-        var expectedRuns = new List<CalculatorRunDto>();
+        var expectedRuns = new CalculatorRunsPageDto { PageNumber = 1, PageSize = 1 };
         _messageHandler.ResponseFactory = _ => JsonResponse(HttpStatusCode.OK, expectedRuns);
 
         // Act

@@ -120,6 +120,20 @@ public class UserNavViewComponentTests
     }
 
     [TestMethod]
+    public void Invoke_WhenReferrerIsTheHomePage_UsesTheHomePageWithoutItsQueryString()
+    {
+        // Arrange
+        SetReferer("https://example.local/?page=3&pageSize=25&sort=Oldest");
+
+        // Act
+        var result = component.Invoke("/");
+        var model = GetModel(result);
+
+        // Assert
+        Assert.AreEqual("/", model.BackLinkUrl);
+    }
+
+    [TestMethod]
     public void Invoke_WhenReferrerIsExternal_UsesFallbackBackLink()
     {
         // Arrange

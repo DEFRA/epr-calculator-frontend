@@ -1,8 +1,0 @@
-﻿@model IEnumerable<CalculationRunViewModel>
-
-<dl class="govuk-summary-list">
-    @foreach (var run in Model)
-    {
-        @await Html.PartialAsync("_ShowRunDetailPartial", run)
-    }
-</dl>

@@ -18,6 +18,32 @@ public record PaginationViewModel : BasePaginationModel
     public int TotalPages => (int)Math.Ceiling((double)Total / PageSize);
     public int StartRecord => Total == 0 ? 0 : (Page - 1) * PageSize + 1;
     public int EndRecord => Math.Min(Page * PageSize, Total);
+
+    /// <summary>
+    /// The page links to show, as in the GOV.UK pagination component: the first, last, current and adjacent pages,
+    /// with null for each gap that should be shown as an ellipsis.
+    /// </summary>
+    public IEnumerable<int?> PageItems
+    {
+        get
+        {
+            var pages = new[] { 1, Page - 1, Page, Page + 1, TotalPages }
+                .Where(page => page >= 1 && page <= TotalPages)
+                .Distinct()
+                .Order();
+
+            int? previous = null;
+
+            foreach (var page in pages)
+            {
+                if (previous is { } previousPage && page - previousPage > 1)
+                    yield return page - previousPage == 2 ? previousPage + 1 : null;
+
+                yield return page;
+                previous = page;
+            }
+        }
+    }
 }
 
 public record BasePaginationModel
