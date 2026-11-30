@@ -60,12 +60,13 @@ public class UserNavViewComponent : ViewComponent
             .ToList();
 
         // Prefer the actual previous location when it is a sanctioned, non-self origin,
-        // returning the referrer verbatim so filter/pagination state is preserved.
+        // returning the referrer verbatim so filter/pagination state is preserved,
+        // except on the home page, whose sort and paging reset when the user comes back to it.
         if (TryGetLocalReferrerPath(out var referrerPath)
             && !IsCurrentPage(referrerPath)
             && allowed.Any(url => PathMatches(url, referrerPath)))
         {
-            return referrerPath;
+            return PathOnly(referrerPath) == "/" ? "/" : referrerPath;
         }
 
         return allowed.FirstOrDefault();

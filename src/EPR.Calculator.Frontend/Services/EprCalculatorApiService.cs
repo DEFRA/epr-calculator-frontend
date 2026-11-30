@@ -1,5 +1,7 @@
-﻿using System.Text.Json;
+﻿using System.Globalization;
+using System.Text.Json;
 using EPR.Calculator.Frontend.Converters;
+using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Models;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Identity.Client;
@@ -12,7 +14,7 @@ public interface IEprCalculatorApiService
     Task<HttpResponseMessage> CallApi(HttpMethod httpMethod, string relativePath, IDictionary<string, string?>? queryParams = null, object? body = null, CancellationToken cancellationToken = default);
     Task<CalculatorRunDto?> GetCalculatorRun(int runId);
     Task<Boolean> CheckIfRunNameExists(string runName);
-    Task<List<CalculatorRunDto>> FindCalculatorRuns(RelativeYear relativeYear);
+    Task<CalculatorRunsPageDto> FindCalculatorRuns(RelativeYear relativeYear, int page, int pageSize, CalculatorRunsSort sort);
     Task<List<RelativeYear>> FindRelativeYears();
     Task DeleteCalculatorRun(int runId);
 
@@ -75,29 +77,37 @@ public class EprCalculatorApiService(
             "v1/calculatorRuns",
             queryParams: new Dictionary<string, string?>
             {
-                ["runName"] = runName
+                ["runName"] = runName,
+                ["includeDeleted"] = "true",
+                ["pageSize"] = "1"
             });
 
         response.EnsureSuccessStatusCode();
 
-        var calculatorRuns =
-            await response.Content.ReadFromJsonAsync<List<CalculatorRunDto>>(SerializerOptions) ?? [];
+        var calculatorRuns = await response.Content.ReadFromJsonAsync<CalculatorRunsPageDto>(SerializerOptions);
 
-        return calculatorRuns.Count > 0;
+        return calculatorRuns?.TotalRecords > 0;
     }
 
-    public async Task<List<CalculatorRunDto>> FindCalculatorRuns(RelativeYear relativeYear)
+    public async Task<CalculatorRunsPageDto> FindCalculatorRuns(RelativeYear relativeYear, int page, int pageSize, CalculatorRunsSort sort)
     {
         var response = await CallApi(
             HttpMethod.Get,
             "v1/calculatorRuns",
-            queryParams: new Dictionary<string, string?> { ["relativeYear"] = relativeYear.ToString() });
+            queryParams: new Dictionary<string, string?>
+            {
+                ["relativeYear"] = relativeYear.ToString(),
+                ["pageNumber"] = page.ToString(CultureInfo.InvariantCulture),
+                ["pageSize"] = pageSize.ToString(CultureInfo.InvariantCulture),
+                ["sort"] = sort.ToString()
+            });
 
         if (response.IsSuccessStatusCode)
-            return await response.Content.ReadFromJsonAsync<List<CalculatorRunDto>>(SerializerOptions) ?? [];
+            return await response.Content.ReadFromJsonAsync<CalculatorRunsPageDto>(SerializerOptions)
+                   ?? new CalculatorRunsPageDto { PageNumber = page, PageSize = pageSize };
 
         logger.LogError("Unable to call `get` `v1/calculatorRuns` from API: {StatusCode}", response.StatusCode);
-        return [];
+        return new CalculatorRunsPageDto { PageNumber = page, PageSize = pageSize };
     }
 
     public async Task<List<RelativeYear>> FindRelativeYears()

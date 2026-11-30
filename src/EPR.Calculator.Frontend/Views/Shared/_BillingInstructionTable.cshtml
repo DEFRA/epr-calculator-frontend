@@ -208,21 +208,21 @@
     </div>
 
     <!-- Right side: items per page -->
-    <div>
-        <strong class="govuk-body">Items per page:</strong>
-        <ul class="govuk-pagination__list pagination-page-size-list">
+    <div class="govuk-body billing-pagination__page-size">
+        <strong>Items per page:</strong>
+        <ul class="pagination-page-size-list">
             @foreach (var size in Model.TablePaginationModel.PageSizeOptions)
             {
                 if (Model.TablePaginationModel.PageSize == size)
                 {
-                    <li class="govuk-pagination__item pagination-page-size">
+                    <li>
                         <strong>@size</strong>
                     </li>
                 }
                 else
                 {
-                    <li class="govuk-pagination__item pagination-page-size">
-                        <a class="govuk-link govuk-pagination__link govuk-link--no-visited-state"
+                    <li>
+                        <a class="govuk-link govuk-link--no-visited-state"
                            href="@Url.RouteUrl(Model.TablePaginationModel.RouteName, RouteValues(1, pageSize: size))"
                            aria-label="Show @size items per page">
                             @size
