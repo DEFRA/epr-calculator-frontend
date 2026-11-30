@@ -44,7 +44,7 @@ public static class CalculatorRunDtoExtensions
                 if (dto.CalculationRunStatus is CalculationRunStatus.Errored)
                     return "Error";
 
-                if (dto.CalculationRunStatus is CalculationRunStatus.Started)
+                if (dto.CalculationRunStatus is CalculationRunStatus.None or CalculationRunStatus.Started)
                     return "Running";
 
                 if (dto.BillingFile?.IsShared ?? false)
@@ -52,6 +52,9 @@ public static class CalculatorRunDtoExtensions
 
                 if (dto.RunClassification is RunClassification.Initial or RunClassification.Recalculation)
                     return $"{dto.RunClassification.DisplayLabel} classified";
+
+                if (dto.RunClassification is RunClassification.None && dto.CalculationRunStatus is CalculationRunStatus.Completed)
+                    return "Ready for classification";
 
                 return dto.RunClassification.DisplayLabel;
             }
