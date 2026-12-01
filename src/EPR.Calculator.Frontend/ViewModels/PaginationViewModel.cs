@@ -7,7 +7,8 @@ public record PaginationViewModel : BasePaginationModel
     public IEnumerable<object> Records { get; init; } = Enumerable.Empty<object>();
     public int Total { get; init; }
     public IEnumerable<int> PageSizeOptions { get; init; } = CommonConstants.PageSizeOptions;
-    public int BlockSize { get; init; } = CommonConstants.DefaultBlockSize;
+    public string ResultName { get; init; } = "result";
+    public string ResultNamePlural { get; init; } = "results";
 
     // Route configuration
     public string RouteName { get; init; } = "index";
@@ -16,8 +17,8 @@ public record PaginationViewModel : BasePaginationModel
 
     // Calculated properties
     public int TotalPages => (int)Math.Ceiling((double)Total / PageSize);
-    public int StartRecord => Total == 0 ? 0 : (Page - 1) * PageSize + 1;
-    public int EndRecord => Math.Min(Page * PageSize, Total);
+    public int StartRecord => Total == 0 || Page > TotalPages ? 0 : (Page - 1) * PageSize + 1;
+    public int EndRecord => Page > TotalPages ? 0 : Math.Min(Page * PageSize, Total);
 
     /// <summary>
     /// The page links to show, as in the GOV.UK pagination component: the first, last, current and adjacent pages,
