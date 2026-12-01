@@ -24,4 +24,19 @@ public class PaginationViewModelTests
         // Assert
         CollectionAssert.AreEqual(expected, items);
     }
+
+    [TestMethod]
+    [DataRow(1, 10, 23, 1, 10)]
+    [DataRow(3, 10, 23, 21, 23)]
+    [DataRow(9, 10, 23, 0, 0)]
+    [DataRow(1, 10, 0, 0, 0)]
+    public void StartAndEndRecord_CoverTheCurrentPage_AndAreZeroPastTheEnd(int page, int pageSize, int total, int expectedStart, int expectedEnd)
+    {
+        // Arrange
+        var pagination = new PaginationViewModel { Page = page, PageSize = pageSize, Total = total };
+
+        // Assert
+        Assert.AreEqual(expectedStart, pagination.StartRecord);
+        Assert.AreEqual(expectedEnd, pagination.EndRecord);
+    }
 }

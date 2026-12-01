@@ -89,10 +89,10 @@
 <p class="govuk-body govuk-!-margin-top-3">
     @if (Model.Total == 1)
     {
-        @:Showing 1 result
+        @:Showing 1 @Model.ResultName
     }
     else
     {
-        @:Showing @Model.StartRecord.ToString("N0") to @Model.EndRecord.ToString("N0") of @Model.Total.ToString("N0") results
+        @:Showing @Model.StartRecord.ToString("N0") to @Model.EndRecord.ToString("N0") of @Model.Total.ToString("N0") @Model.ResultNamePlural
     }
 </p>

@@ -75,30 +75,6 @@
     .runs-table__name {
         overflow-wrap: anywhere;
     }
-
-    .epr-pagination {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px 40px;
-    }
-
-    .epr-pagination__page-size {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 15px;
-        margin-left: auto;
-    }
-
-    .epr-pagination__page-size-list {
-        display: flex;
-        gap: 15px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
 }
 
 .calculator-run-h2 {
@@ -259,33 +235,23 @@
     padding-right: 0;
 }
 
-.billing-pagination {
+.epr-pagination {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
+    gap: 10px 40px;
 }
 
-/* Pagination sits 15px above the "Showing x to y" text (set on that paragraph). */
-.billing-pagination .govuk-pagination {
-    margin-bottom: 0;
-}
-
-.billing-pagination__pages {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.billing-pagination__page-size {
+.epr-pagination__page-size {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 15px;
-    margin-bottom: 0;
+    margin-left: auto;
 }
 
-.pagination-page-size-list {
+.epr-pagination__page-size-list {
     display: flex;
     gap: 15px;
     margin: 0;
