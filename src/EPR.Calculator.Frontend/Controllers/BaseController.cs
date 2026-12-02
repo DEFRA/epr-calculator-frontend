@@ -11,9 +11,14 @@ public class BaseController : Controller
         return RedirectToAction("Index", "StandardError");
     }
 
+    protected RedirectToRouteResult RedirectToBillingInstructions(int runId)
+    {
+        return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
+    }
+
     protected RedirectToRouteResult RedirectToNoSelectionError(int runId)
     {
         HttpContext.Session.SetBooleanFlag(SessionConstants.NoSelectionError, true);
-        return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
+        return RedirectToBillingInstructions(runId);
     }
 }

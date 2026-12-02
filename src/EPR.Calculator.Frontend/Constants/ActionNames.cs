@@ -21,6 +21,11 @@
         public const string Submit = "Submit";
 
         /// <summary>
+        /// Leaves the rejection success page without showing the success banner.
+        /// </summary>
+        public const string Done = "Done";
+
+        /// <summary>
         /// Delete Confirmation Success action.
         /// </summary>
         public const string DeleteConfirmationSuccess = "DeleteConfirmationSuccess";

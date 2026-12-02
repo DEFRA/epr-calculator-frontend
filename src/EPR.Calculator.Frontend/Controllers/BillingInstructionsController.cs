@@ -14,7 +14,8 @@ namespace EPR.Calculator.Frontend.Controllers;
 public class BillingInstructionsController(
     ILogger<BillingInstructionsController> logger,
     IBillingInstructionsMapper mapper,
-    IEprCalculatorApiService eprCalculatorApiService)
+    IEprCalculatorApiService eprCalculatorApiService,
+    IBillingDecisionService billingDecisionService)
     : BaseController
 {
     /// <summary>
@@ -34,6 +35,7 @@ public class BillingInstructionsController(
 
         var isSelectAll = HttpContext.Session.GetBooleanFlag(SessionConstants.IsSelectAll);
         var isSelectAllPage = false;
+        // Only shown for the run it belongs to, and only once.
         var decisionSuccess = HttpContext.Session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess);
         HttpContext.Session.RemoveKeyIfExists(SessionConstants.BillingDecisionSuccess);
 
@@ -82,7 +84,7 @@ public class BillingInstructionsController(
             HttpContext.Session,
             selectedRowsOnPage.Select(t => KeyValuePair.Create(t.OrganisationId, t.OrganisationName ?? string.Empty)));
 
-        billingInstructionsViewModel.DecisionSuccess = decisionSuccess;
+        billingInstructionsViewModel.DecisionSuccess = decisionSuccess?.RunId == runId ? decisionSuccess : null;
         billingInstructionsViewModel.HasNoSelectionError = hasNoSelectionError;
 
         return View(billingInstructionsViewModel);
@@ -126,34 +128,11 @@ public class BillingInstructionsController(
         if (organisationIds.Count == 0)
             return RedirectToNoSelectionError(runId);
 
-        var request = new ProducerBillingInstructionsHttpPutRequestDto
-        {
-            OrganisationIds = organisationIds,
-            Status = nameof(BillingStatus.Accepted),
-            ReasonForRejection = null
-        };
-
-        try
-        {
-            var response = await eprCalculatorApiService.CallApi(
-                HttpMethod.Put,
-                $"v2/producerBillingInstructions/{runId}",
-                body: request
-            );
-
-            response.EnsureSuccessStatusCode();
-        }
-        catch (HttpRequestException ex)
-        {
-            logger.LogError(ex, "Error updating producer billing instructions for run {RunId}", runId);
+        if (!await billingDecisionService.SaveAsync(runId, organisationIds, BillingStatus.Accepted, reasonForRejection: null))
             return RedirectToError();
-        }
 
-        var decisionSuccess = ARJourneySessionHelper.CreateDecisionSuccess(HttpContext.Session, BillingStatus.Accepted);
-        HttpContext.Session.ClearAllSession();
-        HttpContext.Session.SetObject(SessionConstants.BillingDecisionSuccess, decisionSuccess);
-
-        return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
+        ARJourneySessionHelper.RecordDecisionSuccess(HttpContext.Session, runId, BillingStatus.Accepted);
+        return RedirectToBillingInstructions(runId);
     }
 
     /// <summary>
