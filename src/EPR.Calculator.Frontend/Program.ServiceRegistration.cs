@@ -15,16 +15,15 @@ public static class ServiceRegistration
     {
         var entraIdConfig = configuration.GetSection("AzureAd");
         var downstreamApiConfig = configuration.GetSection("DownstreamApi");
-        var apiScopes = downstreamApiConfig["Scopes"]?
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
 
         // Entra ID configuration.
         // EnableTokenAcquisitionToCallDownstreamApi wires up MSAL token caching
         // so EprCalculatorApiService can acquire bearer tokens for the API.
+        // No API scopes at sign-in, or Entra blocks users without access before they reach the access denied page.
         services
             .AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
             .AddMicrosoftIdentityWebApp(entraIdConfig)
-            .EnableTokenAcquisitionToCallDownstreamApi(apiScopes)
+            .EnableTokenAcquisitionToCallDownstreamApi()
             .AddDownstreamApi("DownstreamApi", downstreamApiConfig)
             .AddDistributedTokenCaches();
 
