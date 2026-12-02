@@ -267,28 +267,6 @@ public class BillingInstructionsController(
     }
 
     /// <summary>
-    ///     Generate the billing file.
-    /// </summary>
-    /// <param name="runId">The unique identifier for the calculation run.</param>
-    [HttpPost]
-    public async Task<IActionResult> GenerateDraftBillingFile(int runId)
-    {
-        var result = await TryGenerateBillingFile(runId);
-
-        if (result)
-        {
-            return RedirectToRoute(new
-            {
-                controller = ControllerNames.CalculationRunOverview,
-                action = "Index",
-                runId
-            });
-        }
-
-        throw new InvalidOperationException($"Failed to generate draft billing file for calculation run {runId}.");
-    }
-
-    /// <summary>
     ///     Displays the billing file shared confirmation screen.
     /// </summary>
     [Route("BillingFileSuccess/{runId:int}")]
@@ -330,24 +308,5 @@ public class BillingInstructionsController(
 
         var json = await response.Content.ReadAsStringAsync();
         return JsonConvert.DeserializeObject<ProducerBillingInstructionsResponseDto>(json)!;
-    }
-
-    private async Task<bool> TryGenerateBillingFile(int runId)
-    {
-        var responseDto = await eprCalculatorApiService.CallApi(
-            HttpMethod.Put,
-            $"v1/producerBillingInstructionsAccept/{runId}");
-
-        if (!responseDto.IsSuccessStatusCode)
-        {
-            logger.LogError(
-                "Billing instructions acceptance failed for RunId {RunId}. StatusCode: {StatusCode}, Reason: {ReasonPhrase}",
-                runId,
-                responseDto.StatusCode,
-                responseDto.ReasonPhrase);
-            return false;
-        }
-
-        return true;
     }
 }

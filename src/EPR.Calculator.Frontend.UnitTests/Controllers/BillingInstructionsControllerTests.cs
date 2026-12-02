@@ -572,32 +572,6 @@ public class BillingInstructionsControllerTests
     }
 
     [TestMethod]
-    public async Task GenerateDraftBillingFile_WhenApiSucceeds_RedirectsToCalculationRunOverview()
-    {
-        // Arrange
-        var controllerUnderTest = BuildController();
-
-        // Act
-        var result = await controllerUnderTest.GenerateDraftBillingFile(RunId) as RedirectToRouteResult;
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.RouteValues!["action"]);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.RouteValues["controller"]);
-        Assert.AreEqual(RunId, result.RouteValues["runId"]);
-    }
-
-    [TestMethod]
-    public async Task GenerateDraftBillingFile_WhenApiFails_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var controllerUnderTest = BuildController(HttpStatusCode.InternalServerError);
-
-        // Act & Assert
-        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => controllerUnderTest.GenerateDraftBillingFile(RunId));
-    }
-
-    [TestMethod]
     public void ClearSelection_ClearsSessionAndRedirects()
     {
         // Arrange

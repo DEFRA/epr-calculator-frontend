@@ -13,6 +13,11 @@
     clearSearchQuery.AddRange(Model.BillingStatuses.Select(x => new KeyValuePair<string, string?>(nameof(BillingInstructionsIndexModel.BillingStatuses), x.ToString())));
     var clearSearchUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId = Model.RunId }) + Microsoft.AspNetCore.Http.QueryString.Create(clearSearchQuery);
 
+    var checkBillingDecisionsQuery = clearSearchQuery
+        .Append(new(nameof(BillingInstructionsIndexModel.OrganisationId), Model.OrganisationId?.ToString()))
+        .Append(new(nameof(BillingInstructionsIndexModel.Page), Model.TablePaginationModel.Page.ToString()));
+    var checkBillingDecisionsUrl = Url.RouteUrl(RouteNames.DraftBillingFileCheck, new { runId = Model.RunId }) + Microsoft.AspNetCore.Http.QueryString.Create(checkBillingDecisionsQuery);
+
     // Same page without the filters, keeping the organisation ID search and page size.
     var hasFilters = Model.BillingInstructions.Any() || Model.BillingStatuses.Any();
     var clearFiltersUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new RouteValueDictionary
@@ -256,27 +261,29 @@
         </form>
     </div>
 
-    @{
-        Model.StatusCounts.TryGetValue(BillingStatus.Pending, out var pendingCount);
-    }
-
-    @if (pendingCount == 0 && Model.TotalRecords > 0)
+    @if (Model.TablePaginationModel.Records.Any())
     {
         <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible govuk-!-margin-top-0">
-        <h2 class="govuk-heading-m">@BillingInstructionConstants.BillingNextStep</h2>
-        <p class="govuk-body-m">@BillingInstructionConstants.BillingNextStepText</p>
-        @using (Html.BeginForm(ActionNames.GenerateDraftBillingFile, ControllerNames.BillingInstructionsController, FormMethod.Post))
-        {
-            <button class="govuk-button" type="submit" data-module="govuk-button" id="generate-billing-instruction">
-                @BillingInstructionConstants.GenerateDraftBillingFile
-            </button>
-            <input type="hidden" name="runId" value="@Model.RunId" />
-        }
+        <div class="govuk-grid-row">
+            <div class="govuk-grid-column-two-thirds">
+                <h2 class="govuk-heading-l">Generate draft billing file</h2>
+                @if (Model.StatusCounts.GetValueOrDefault(BillingStatus.Pending) == 0 && Model.StatusCounts.GetValueOrDefault(BillingStatus.Accepted) > 0)
+                {
+                    <p class="govuk-body">All actionable instructions have a decision and at least one is accepted. Check the decisions against your agreed list before generating the draft billing file.</p>
+                    <a href="@checkBillingDecisionsUrl" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
+                        Check billing decisions
+                    </a>
+                }
+                else
+                {
+                    <p class="govuk-body">You can generate a draft billing file when all actionable instructions have a decision and at least one is accepted.</p>
+                }
+                <p class="govuk-body">
+                    <a href="@Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.RunId })" class="govuk-link govuk-link--no-visited-state">Back to calculation details</a>
+                </p>
+            </div>
+        </div>
     }
-
-    <div class="govuk-button-group">
-        <a href="@Url.Action("Index", "Dashboard")" class="govuk-link">Return to the dashboard</a>
-    </div>
 </div>
 
 <script type="text/javascript" nonce="@Context.Items["CspNonce"]">
