@@ -1,32 +1,61 @@
-﻿@model AcceptRejectConfirmationViewModel
+﻿@model RejectionViewModel
 
-<vc:user-nav back-link="@Url.Action("Index", "BillingInstructions", new { runId = Model.RunId })"/>
-
-
-@using (Html.BeginForm(ActionNames.Index, ControllerNames.ReasonForRejectionController, FormMethod.Post))
-{
-    @Html.AntiForgeryToken()
-    @Html.HiddenFor(m => m.RunId)
-
-    <div class="govuk-grid-row">
-        <div class="@(ViewContext.ModelState.IsValid ?  "govuk-form-group govuk-grid-column-full" : "govuk-form-group govuk-form-group--error" )">
-            <span class="govuk-caption-xl">@Model.RunName</span>
-            <h1 class="govuk-heading-xl govuk-!-margin-bottom-6">Give a reason for rejecting billing instructions</h1>
-            <p class="@(ViewContext.ModelState.IsValid ? "govuk-body govuk-!-margin-bottom-2" : "govuk-body govuk-!-margin-bottom-2 govuk-error-message" )">
-                Provide a reason that applies to all the billing instructions you selected for rejection.
-            </p>
-            <div class="govuk-grid-column-two-thirds govuk-!-padding-0">
-                <div class="govuk-form-group">
-                    @Html.ValidationMessageFor(m => m.Reason, "", new { @class = "govuk-error-message" })
-                    @Html.LabelFor(m => m.Reason, new { @class = "govuk-visually-hidden" })
-                    @Html.TextAreaFor(m => m.Reason, new { @class = "govuk-textarea form-control text-area-margin-bottom", @aria_label = "Free‑text box to record why you rejected the selected instructions.", rows = 5 })
-                </div>
-            </div>
-        </div>
-        <div class="govuk-form-group">
-            <button type="submit" class="@(ViewContext.ModelState.IsValid ? "govuk-button govuk-button--secondary  button-margin" : "govuk-button govuk-button--secondary")" data-module="govuk-button">
-                Continue
-            </button>
-        </div>
-    </div>
+@{
+    var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId = Model.RunId });
+    var reasonHasError = ViewData.ModelState[nameof(Model.Reason)]?.Errors.Count > 0;
 }
+
+<vc:user-nav back-link="@billingInstructionsUrl"/>
+
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+        @using (Html.BeginForm(ActionNames.Index, ControllerNames.ReasonForRejectionController, new { runId = Model.RunId }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.RunId)
+
+            <span class="govuk-caption-xl">Financial year @Model.RelativeYear.ToFinancialYear()</span>
+            <h1 class="govuk-heading-xl govuk-!-margin-bottom-6">Why are you rejecting these billing instructions?</h1>
+
+            <h2 class="govuk-heading-m govuk-!-margin-bottom-2">Selected organisations</h2>
+            <p class="govuk-body">@Model.OrganisationCountText</p>
+
+            <dl class="govuk-summary-list govuk-!-margin-bottom-8">
+                <div class="govuk-summary-list__row">
+                    <dt class="govuk-summary-list__key">Run name</dt>
+                    <dd class="govuk-summary-list__value">@Model.RunName</dd>
+                </div>
+                <div class="govuk-summary-list__row">
+                    <dt class="govuk-summary-list__key">Run ID</dt>
+                    <dd class="govuk-summary-list__value">@Model.RunId</dd>
+                </div>
+            </dl>
+
+            <div class="govuk-form-group @(reasonHasError ? "govuk-form-group--error" : "")">
+                <label class="govuk-label govuk-label--m" for="Reason">Reason for rejection</label>
+                <div id="Reason-hint" class="govuk-hint">
+                    For multiple organisations, this reason applies to all of them. Reject them separately if the reasons differ.
+                </div>
+                @if (reasonHasError)
+                {
+                    @Html.ValidationMessageFor(m => m.Reason, "", new { @class = "govuk-error-message", id = "Reason-error" })
+                }
+                @Html.TextAreaFor(m => m.Reason, new
+                {
+                    @class = "govuk-textarea" + (reasonHasError ? " govuk-textarea--error" : ""),
+                    aria_describedby = "Reason-hint" + (reasonHasError ? " Reason-error" : ""),
+                    rows = 5
+                })
+            </div>
+
+            <div class="govuk-button-group">
+                <button type="submit" class="govuk-button" data-module="govuk-button">
+                    Continue
+                </button>
+                <a href="@billingInstructionsUrl" class="govuk-link govuk-link--no-visited-state">Cancel</a>
+            </div>
+
+            <p class="govuk-body">No billing decisions will change until you confirm the rejection.</p>
+        }
+    </div>
+</div>

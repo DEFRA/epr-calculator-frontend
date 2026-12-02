@@ -44,16 +44,16 @@
                 </div>
             }
 
-            @if (Model.AcceptSuccess != null)
+            @if (Model.DecisionSuccess != null)
             {
                 <div class="govuk-notification-banner govuk-notification-banner--success" role="alert"
-                     aria-labelledby="accept-success-title" data-module="govuk-notification-banner" id="accept-success-banner">
+                     aria-labelledby="decision-success-title" data-module="govuk-notification-banner" id="decision-success-banner">
                     <div class="govuk-notification-banner__header">
-                        <h2 class="govuk-notification-banner__title" id="accept-success-title">Success</h2>
+                        <h2 class="govuk-notification-banner__title" id="decision-success-title">Success</h2>
                     </div>
                     <div class="govuk-notification-banner__content">
-                        <h3 class="govuk-notification-banner__heading govuk-!-text-break-word">@Model.AcceptSuccess.GetHeading()</h3>
-                        <p class="govuk-body govuk-!-text-break-word">@Model.AcceptSuccess.GetBody(Model.StatusCounts.GetValueOrDefault(BillingStatus.Pending))</p>
+                        <h3 class="govuk-notification-banner__heading govuk-!-text-break-word">@Model.DecisionSuccess.GetHeading()</h3>
+                        <p class="govuk-body govuk-!-text-break-word">@Model.DecisionSuccess.GetBody(Model.StatusCounts.GetValueOrDefault(BillingStatus.Pending))</p>
                     </div>
                 </div>
             }
@@ -269,7 +269,7 @@
     window.addEventListener("pageshow", event => {
         if (!event.persisted) return;
 
-        document.getElementById("accept-success-banner")?.remove();
+        document.getElementById("decision-success-banner")?.remove();
         document.querySelectorAll("[data-submit-selected-form] button").forEach(button => button.disabled = false);
     });
 

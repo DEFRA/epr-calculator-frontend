@@ -1,5 +1,5 @@
 ﻿using EPR.Calculator.Frontend.Constants;
-using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -13,12 +13,8 @@ public class ReasonForRejectionController(IEprCalculatorApiService eprCalculator
     [HttpGet("{runId:int}")]
     public async Task<IActionResult> Index(int runId)
     {
-        var viewModel = await CreateViewModel(runId, null);
-
-        if (viewModel == null)
-            return RedirectToError();
-
-        return View(ViewNames.ReasonForRejectionIndex, viewModel);
+        // The reason is kept so it is still there when the user comes back from the confirmation page.
+        return await ShowReasonPage(runId, HttpContext.Session.GetString(SessionConstants.RejectionReason));
     }
 
     [HttpPost("{runId:int}")]
@@ -26,29 +22,23 @@ public class ReasonForRejectionController(IEprCalculatorApiService eprCalculator
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> IndexPost(int runId, ReasonForRejectionFormModel model)
     {
-        var viewModel = await CreateViewModel(runId, model.Reason);
+        if (!ModelState.IsValid)
+            return await ShowReasonPage(runId, model.Reason);
 
-        if (viewModel == null)
-            return RedirectToError();
-
-        return ModelState.IsValid
-            ? View(ViewNames.AcceptRejectConfirmationIndex, viewModel)
-            : View(ViewNames.ReasonForRejectionIndex, viewModel);
+        HttpContext.Session.SetString(SessionConstants.RejectionReason, model.Reason!);
+        return RedirectToAction(ActionNames.Index, ControllerNames.AcceptRejectConfirmationController, new { runId });
     }
 
-    private async Task<AcceptRejectConfirmationViewModel?> CreateViewModel(int runId, string? reason)
+    private async Task<IActionResult> ShowReasonPage(int runId, string? reason)
     {
+        var organisationCount = ARJourneySessionHelper.GetFromSession(HttpContext.Session).Count;
+        if (organisationCount == 0)
+            return RedirectToNoSelectionError(runId);
+
         var run = await eprCalculatorApiService.GetCalculatorRun(runId);
-
         if (run == null)
-            return null;
+            return RedirectToError();
 
-        return new AcceptRejectConfirmationViewModel
-        {
-            RunId = runId,
-            RunName = run.RunName,
-            Status = BillingStatus.Rejected,
-            Reason = reason
-        };
+        return View(ViewNames.ReasonForRejectionIndex, RejectionViewModel.Create(run, organisationCount, reason));
     }
 }

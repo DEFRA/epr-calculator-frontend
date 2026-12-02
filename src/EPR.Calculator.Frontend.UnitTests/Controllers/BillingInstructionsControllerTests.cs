@@ -171,17 +171,17 @@ public class BillingInstructionsControllerTests
         // Assert
         var model = result?.Model as BillingInstructionsViewModel;
         Assert.IsNotNull(model);
-        Assert.IsNull(model.AcceptSuccess);
+        Assert.IsNull(model.DecisionSuccess);
         Assert.IsFalse(model.HasNoSelectionError);
     }
 
     [TestMethod]
-    public async Task IndexAsync_WhenAcceptSuccessInSession_PassesItToViewAndRemovesIt()
+    public async Task IndexAsync_WhenDecisionSuccessInSession_PassesItToViewAndRemovesIt()
     {
         // Arrange
         ISession session = new MockHttpSession();
-        var acceptSuccess = new AcceptSuccessViewModel { Count = 1, OrganisationId = 123, OrganisationName = "Test Producer" };
-        session.SetObject(SessionConstants.AcceptSuccess, acceptSuccess);
+        var decisionSuccess = new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = 1, OrganisationId = 123, OrganisationName = "Test Producer" };
+        session.SetObject(SessionConstants.BillingDecisionSuccess, decisionSuccess);
         SetupMapperReturns(CreateViewModel());
         var controllerUnderTest = BuildController(HttpStatusCode.OK, CreateBillingData(), session);
         var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
@@ -192,10 +192,10 @@ public class BillingInstructionsControllerTests
         // Assert
         var model = result?.Model as BillingInstructionsViewModel;
         Assert.IsNotNull(model);
-        Assert.AreEqual(acceptSuccess, model.AcceptSuccess);
+        Assert.AreEqual(decisionSuccess, model.DecisionSuccess);
 
         // Removed so the banner is not shown again on refresh or return.
-        Assert.IsFalse(session.Keys.Contains(SessionConstants.AcceptSuccess));
+        Assert.IsFalse(session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]
@@ -451,6 +451,20 @@ public class BillingInstructionsControllerTests
     }
 
     [TestMethod]
+    public void RejectSelected_ClearsReasonFromEarlierRejection()
+    {
+        // Arrange
+        ARJourneySessionHelper.AddToSession(controller.HttpContext.Session, [1]);
+        controller.HttpContext.Session.SetString(SessionConstants.RejectionReason, "Earlier reason");
+
+        // Act
+        controller.RejectSelected(RunId);
+
+        // Assert
+        Assert.IsFalse(controller.HttpContext.Session.Keys.Contains(SessionConstants.RejectionReason));
+    }
+
+    [TestMethod]
     public void RejectSelected_WhenNothingSelected_SetsNoSelectionErrorAndRedirectsToIndex()
     {
         // Act
@@ -479,7 +493,7 @@ public class BillingInstructionsControllerTests
         Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
         Assert.IsTrue(session.GetBooleanFlag(SessionConstants.NoSelectionError));
-        Assert.IsFalse(session.Keys.Contains(SessionConstants.AcceptSuccess));
+        Assert.IsFalse(session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
         apiService.Verify(service => service.CallApi(
             It.IsAny<HttpMethod>(),
             It.IsAny<string>(),
@@ -530,8 +544,8 @@ public class BillingInstructionsControllerTests
 
         Assert.AreEqual(0, ARJourneySessionHelper.GetFromSession(session).Count);
         Assert.AreEqual(
-            new AcceptSuccessViewModel { Count = 3 },
-            session.GetObject<AcceptSuccessViewModel>(SessionConstants.AcceptSuccess));
+            new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = 3 },
+            session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]
@@ -548,8 +562,8 @@ public class BillingInstructionsControllerTests
 
         // Assert
         Assert.AreEqual(
-            new AcceptSuccessViewModel { Count = 1, OrganisationId = 123456, OrganisationName = "Global Solutions Inc." },
-            session.GetObject<AcceptSuccessViewModel>(SessionConstants.AcceptSuccess));
+            new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = 1, OrganisationId = 123456, OrganisationName = "Global Solutions Inc." },
+            session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]
@@ -568,7 +582,7 @@ public class BillingInstructionsControllerTests
         Assert.AreEqual("Index", result.ActionName);
         Assert.AreEqual("StandardError", result.ControllerName);
         CollectionAssert.AreEquivalent(new[] { 11, 22 }, ARJourneySessionHelper.GetFromSession(session).ToArray());
-        Assert.IsFalse(session.Keys.Contains(SessionConstants.AcceptSuccess));
+        Assert.IsFalse(session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]

@@ -1,9 +1,10 @@
+using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.ViewModels;
 
 namespace EPR.Calculator.Frontend.UnitTests.ViewModels;
 
 [TestClass]
-public class AcceptSuccessViewModelTests
+public class BillingDecisionSuccessViewModelTests
 {
     [DataTestMethod]
     [DataRow(1, "1 billing instruction accepted")]
@@ -12,7 +13,7 @@ public class AcceptSuccessViewModelTests
     public void GetHeading_ReturnsNumberOfInstructionsAccepted(int count, string expected)
     {
         // Arrange
-        var viewModel = new AcceptSuccessViewModel { Count = count };
+        var viewModel = new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = count };
 
         // Act
         var heading = viewModel.GetHeading();
@@ -22,13 +23,39 @@ public class AcceptSuccessViewModelTests
     }
 
     [DataTestMethod]
+    [DataRow(1, "1 billing instruction rejected")]
+    [DataRow(3, "3 billing instructions rejected")]
+    [DataRow(3705, "3,705 billing instructions rejected")]
+    public void GetHeading_WhenRejected_ReturnsNumberOfInstructionsRejected(int count, string expected)
+    {
+        // Arrange
+        var viewModel = new BillingDecisionSuccessViewModel { Status = BillingStatus.Rejected, Count = count };
+
+        // Act
+        var heading = viewModel.GetHeading();
+
+        // Assert
+        Assert.AreEqual(expected, heading);
+    }
+
+    [TestMethod]
+    public void GetHeading_WhenStatusIsNotADecision_Throws()
+    {
+        // Arrange
+        var viewModel = new BillingDecisionSuccessViewModel { Status = BillingStatus.Pending, Count = 1 };
+
+        // Act & Assert
+        Assert.ThrowsException<InvalidOperationException>(() => viewModel.GetHeading());
+    }
+
+    [DataTestMethod]
     [DataRow(1)]
     [DataRow(3)]
     [DataRow(2008)]
     public void GetBody_WhenNothingPending_ReturnsAllDecisionsSaved(int count)
     {
         // Arrange
-        var viewModel = new AcceptSuccessViewModel { Count = count, OrganisationId = count == 1 ? 123456 : null };
+        var viewModel = new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = count, OrganisationId = count == 1 ? 123456 : null };
 
         // Act
         var body = viewModel.GetBody(pendingCount: 0);
@@ -41,7 +68,7 @@ public class AcceptSuccessViewModelTests
     public void GetBody_WhenOneAcceptedAndSomePending_ReturnsOrganisationNameAndId()
     {
         // Arrange
-        var viewModel = new AcceptSuccessViewModel { Count = 1, OrganisationId = 123456, OrganisationName = "Global Solutions Inc." };
+        var viewModel = new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = 1, OrganisationId = 123456, OrganisationName = "Global Solutions Inc." };
 
         // Act
         var body = viewModel.GetBody(pendingCount: 2007);
@@ -57,7 +84,7 @@ public class AcceptSuccessViewModelTests
     public void GetBody_WhenOneAcceptedWithoutName_ReturnsOrganisationIdOnly(string? organisationName)
     {
         // Arrange
-        var viewModel = new AcceptSuccessViewModel { Count = 1, OrganisationId = 123456, OrganisationName = organisationName };
+        var viewModel = new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = 1, OrganisationId = 123456, OrganisationName = organisationName };
 
         // Act
         var body = viewModel.GetBody(pendingCount: 2007);
@@ -72,7 +99,7 @@ public class AcceptSuccessViewModelTests
     public void GetBody_WhenSeveralAcceptedAndSomePending_ReturnsNumberOfOrganisations(int count, string expected)
     {
         // Arrange
-        var viewModel = new AcceptSuccessViewModel { Count = count };
+        var viewModel = new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = count };
 
         // Act
         var body = viewModel.GetBody(pendingCount: 5);

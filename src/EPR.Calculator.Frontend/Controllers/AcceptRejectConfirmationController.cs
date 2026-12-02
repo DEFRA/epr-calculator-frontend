@@ -6,97 +6,106 @@ using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace EPR.Calculator.Frontend.Controllers;
 
+/// <summary>
+///     Confirms the rejection of the selected billing instructions, then shows that it succeeded.
+/// </summary>
 [Route("[controller]")]
 public class AcceptRejectConfirmationController(
     IEprCalculatorApiService eprCalculatorApiService,
     ILogger<AcceptRejectConfirmationController> logger)
     : BaseController
 {
-    [Route("{runId:int}")]
+    [HttpGet("{runId:int}")]
     public async Task<IActionResult> IndexAsync(int runId)
     {
-        var viewModel = await CreateViewModel(runId, BillingStatus.Accepted, null);
+        var organisationCount = ARJourneySessionHelper.GetFromSession(HttpContext.Session).Count;
+        if (organisationCount == 0)
+            return RedirectToNoSelectionError(runId);
 
-        if (viewModel == null)
-            return RedirectToError();
+        var reason = HttpContext.Session.GetString(SessionConstants.RejectionReason);
+        if (reason == null)
+            return RedirectToReasonForRejection(runId);
 
-        return View(ViewNames.AcceptRejectConfirmationIndex, viewModel);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Submit(AcceptRejectConfirmationFormModel model)
-    {
-        if (!ModelState.IsValid)
-        {
-            if (ModelState[nameof(model.RunId)] is { ValidationState: ModelValidationState.Invalid })
-                return RedirectToError();
-
-            if (ModelState[nameof(model.ApproveData)] is { ValidationState: ModelValidationState.Invalid })
-                ModelState.AddModelError($"Summary_{nameof(model.ApproveData)}", ErrorMessages.AcceptRejectConfirmationApproveDataRequiredSummary); // Summary message
-
-            // Redisplay preserving the posted Status/Reason so the Reject flow doesn't fall back to Accept.
-            var redisplay = await CreateViewModel(
-                model.RunId,
-                model.Status ?? BillingStatus.Accepted,
-                model.Reason);
-
-            if (redisplay == null)
-                return RedirectToError();
-
-            return View(ViewNames.AcceptRejectConfirmationIndex, redisplay);
-        }
-
-        if (model.ApproveData is true)
-        {
-            var requestDto = new ProducerBillingInstructionsHttpPutRequestDto
-            {
-                OrganisationIds = ARJourneySessionHelper.GetFromSession(HttpContext.Session),
-                Status = model.Status!.Value.ToString(),
-                ReasonForRejection = model.Reason
-            };
-
-            try
-            {
-                var response = await eprCalculatorApiService.CallApi(
-                    HttpMethod.Put,
-                    $"v2/producerBillingInstructions/{model.RunId}",
-                    body: requestDto);
-
-                response.EnsureSuccessStatusCode();
-            }
-            catch (HttpRequestException ex)
-            {
-                logger.LogError(ex, "Error updating producer billing instructions for run {RunId}", model.RunId);
-                return RedirectToError();
-            }
-
-            HttpContext.Session.ClearAllSession();
-        }
-
-        return RedirectToAction("Index", "BillingInstructions", new { model.RunId });
-    }
-
-    private async Task<AcceptRejectConfirmationViewModel?> CreateViewModel(int runId, BillingStatus status, string? reason)
-    {
         var run = await eprCalculatorApiService.GetCalculatorRun(runId);
-
         if (run == null)
         {
             logger.LogInformation("Calculator run {RunId} was not found; redirecting to error page", runId);
-            return null;
+            return RedirectToError();
         }
 
-        return new AcceptRejectConfirmationViewModel
-        {
-            RunId = runId,
-            RunName = run.RunName,
-            Status = status,
-            Reason = reason
-        };
+        return View(ViewNames.AcceptRejectConfirmationIndex, RejectionViewModel.Create(run, organisationCount, reason));
     }
+
+    [HttpPost("{runId:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Submit(int runId)
+    {
+        var organisationIds = ARJourneySessionHelper.GetFromSession(HttpContext.Session);
+        if (organisationIds.Count == 0)
+            return RedirectToNoSelectionError(runId);
+
+        var reason = HttpContext.Session.GetString(SessionConstants.RejectionReason);
+        if (reason == null)
+            return RedirectToReasonForRejection(runId);
+
+        var requestDto = new ProducerBillingInstructionsHttpPutRequestDto
+        {
+            OrganisationIds = organisationIds,
+            Status = nameof(BillingStatus.Rejected),
+            ReasonForRejection = reason
+        };
+
+        try
+        {
+            var response = await eprCalculatorApiService.CallApi(
+                HttpMethod.Put,
+                $"v2/producerBillingInstructions/{runId}",
+                body: requestDto);
+
+            response.EnsureSuccessStatusCode();
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Error updating producer billing instructions for run {RunId}", runId);
+            return RedirectToError();
+        }
+
+        var decisionSuccess = ARJourneySessionHelper.CreateDecisionSuccess(HttpContext.Session, BillingStatus.Rejected);
+        HttpContext.Session.ClearAllSession();
+        HttpContext.Session.SetObject(SessionConstants.BillingDecisionSuccess, decisionSuccess);
+
+        return RedirectToAction(nameof(Success), new { runId });
+    }
+
+    /// <summary>
+    ///     Shows the rejection succeeded. The success details stay in session so the
+    ///     billing instructions page can show its banner when the user continues reviewing.
+    /// </summary>
+    [HttpGet("{runId:int}/Success")]
+    public IActionResult Success(int runId)
+    {
+        var decisionSuccess = HttpContext.Session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess);
+        if (decisionSuccess == null)
+            return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
+
+        return View(
+            ViewNames.RejectionSuccess,
+            new RejectionSuccessViewModel { RunId = runId, OrganisationCount = decisionSuccess.Count });
+    }
+
+    /// <summary>
+    ///     Leaves the success page without the billing instructions page showing the success banner.
+    /// </summary>
+    [HttpGet("{runId:int}/Done")]
+    public IActionResult Done(int runId)
+    {
+        HttpContext.Session.RemoveKeyIfExists(SessionConstants.BillingDecisionSuccess);
+        return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
+    }
+
+    private RedirectToActionResult RedirectToReasonForRejection(int runId) =>
+        RedirectToAction(ActionNames.Index, ControllerNames.ReasonForRejectionController, new { runId });
 }

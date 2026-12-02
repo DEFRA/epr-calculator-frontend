@@ -95,6 +95,11 @@
         /// </summary>
         public const string AcceptRejectConfirmationIndex = "~/Views/AcceptRejectConfirmation/Index.cshtml";
 
+        /// <summary>
+        /// Rejection success page view.
+        /// </summary>
+        public const string RejectionSuccess = "~/Views/AcceptRejectConfirmation/Success.cshtml";
+
       /// <summary>
         /// Organisation index controller page view.
         /// </summary>
