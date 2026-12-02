@@ -124,5 +124,10 @@
         /// Error message for No Organisations selected on the Billing Instructions page.
         /// </summary>
         public const string BillingInstructionsNoOrgsSelected = "Select at least one organisation to accept or reject";
+
+        /// <summary>
+        /// Error message for an empty organisation search on the Billing Instructions page.
+        /// </summary>
+        public const string BillingInstructionsEmptySearch = "Enter an organisation ID";
     }
 }

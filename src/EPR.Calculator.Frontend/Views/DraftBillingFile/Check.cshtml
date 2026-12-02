@@ -1,0 +1,57 @@
+@model CheckBillingDecisionsViewModel
+
+@{
+    ViewData["Title"] = "Check billing decisions before generating the draft billing file";
+    var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, Model.BillingInstructionsRouteValues);
+}
+
+<vc:user-nav back-link="@billingInstructionsUrl"/>
+
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">Check billing decisions before generating the draft billing file</h1>
+
+        <p class="govuk-body">Check the recorded decisions against your agreed list. You can return to review or change them before generating the draft billing file.</p>
+
+        <partial name="_DraftBillingFileRunSummary" model="Model.Run"/>
+
+        <h2 class="govuk-heading-m">Billing decisions for this run</h2>
+
+        <dl class="govuk-summary-list">
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key govuk-!-width-one-half">Organisations in this run</dt>
+                <dd class="govuk-summary-list__value govuk-!-text-align-right">@Model.Decisions.Organisations.ToString("N0")</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Accepted</dt>
+                <dd class="govuk-summary-list__value govuk-!-text-align-right">@Model.Decisions.Accepted.ToString("N0")</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Rejected</dt>
+                <dd class="govuk-summary-list__value govuk-!-text-align-right">@Model.Decisions.Rejected.ToString("N0")</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">No action</dt>
+                <dd class="govuk-summary-list__value govuk-!-text-align-right">@Model.Decisions.NoAction.ToString("N0")</dd>
+            </div>
+        </dl>
+
+        <p class="govuk-body">
+            <a href="@billingInstructionsUrl" class="govuk-link govuk-link--no-visited-state">Review or change billing decisions</a>
+        </p>
+
+        <p class="govuk-body">Generating the draft billing file does not share it with the Financial Services Supplier (FSS).</p>
+
+        <form method="post" action="@Url.RouteUrl(RouteNames.DraftBillingFileGenerate, new { runId = Model.Run.RunId })" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="govuk-button-group">
+                <button type="submit" class="govuk-button" data-module="govuk-button" data-prevent-double-click="true">
+                    Generate draft billing file
+                </button>
+                <a href="@billingInstructionsUrl" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
