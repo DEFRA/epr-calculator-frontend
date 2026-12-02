@@ -198,7 +198,7 @@
                 }
             </div>
 
-            <form asp-action="ClearSelection" asp-controller="BillingInstructions" method="post" data-check-has-producer-ids>
+            <form asp-action="ClearSelection" asp-controller="BillingInstructions" method="post">
                 <button type="submit" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-module="govuk-button" id="clear-selection-btn">
                     Clear selection
                 </button>
@@ -283,18 +283,6 @@
         document.querySelectorAll("[data-submit-on-change]").forEach(element => {
             element.addEventListener("change", () => {
                 element.form.submit();
-            });
-        });
-
-        document.querySelectorAll("[data-check-has-producer-ids]").forEach(form => {
-            form.addEventListener("submit", event => {
-                const checkHasProducerIds =
-                    document.getElementById('OrganisationSelections_SelectAll')?.checked ||
-                    Array.from(document.querySelectorAll('.record-checkbox')).some(checkbox => checkbox.checked);
-
-                if (!checkHasProducerIds) {
-                    event.preventDefault();
-                }
             });
         });
 
