@@ -1,0 +1,248 @@
+using System.Net;
+using EPR.Calculator.Frontend.Constants;
+using EPR.Calculator.Frontend.Controllers;
+using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Models;
+using EPR.Calculator.Frontend.Services;
+using EPR.Calculator.Frontend.ViewModels;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Newtonsoft.Json;
+
+namespace EPR.Calculator.Frontend.UnitTests.Controllers;
+
+[TestClass]
+public class DraftBillingFileControllerTests
+{
+    private const int RunId = 12;
+
+    private Mock<IEprCalculatorApiService> apiService = null!;
+    private DraftBillingFileController controller = null!;
+
+    [TestInitialize]
+    public void TestInitialize()
+    {
+        apiService = new Mock<IEprCalculatorApiService>();
+        controller = new DraftBillingFileController(apiService.Object);
+
+        SetupRun(BuildRun());
+        SetupDecisions(BuildDecisions());
+        apiService
+            .Setup(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default))
+            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Accepted));
+    }
+
+    [TestMethod]
+    public async Task Check_WhenEveryInstructionHasADecision_ShowsTheRunAndItsDecisions()
+    {
+        // Act
+        var result = await controller.Check(RunId, new BillingInstructionsIndexModel()) as ViewResult;
+
+        // Assert
+        var model = result?.Model as CheckBillingDecisionsViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(RunId, model.Run.RunId);
+        Assert.AreEqual(2008, model.Decisions.Accepted);
+        Assert.AreEqual(3, model.Decisions.Rejected);
+        Assert.AreEqual(1697, model.Decisions.NoAction);
+        Assert.AreEqual(3708, model.Decisions.Organisations);
+    }
+
+    [TestMethod]
+    public async Task Check_AsksForTheDecisionsWithASearchQuery_BecauseTheApiRequiresOne()
+    {
+        // Act
+        await controller.Check(RunId, new BillingInstructionsIndexModel());
+
+        // Assert
+        apiService.Verify(s => s.CallApi(
+            HttpMethod.Post,
+            $"v1/producerBillingInstructions/{RunId}",
+            null,
+            It.Is<ProducerBillingInstructionsRequestDto>(body => body.SearchQuery != null),
+            default));
+    }
+
+    [TestMethod]
+    public async Task Check_KeepsTheBillingInstructionsSearchFiltersAndPageForTheLinksBack()
+    {
+        // Arrange
+        var billingInstructions = new BillingInstructionsIndexModel
+        {
+            OrganisationId = 900007,
+            BillingInstructions = [BillingInstruction.Delta],
+            BillingStatuses = [BillingStatus.Accepted],
+            Page = 3,
+            PageSize = 25
+        };
+
+        // Act
+        var result = await controller.Check(RunId, billingInstructions) as ViewResult;
+
+        // Assert
+        var routeValues = (result?.Model as CheckBillingDecisionsViewModel)?.BillingInstructionsRouteValues;
+        Assert.IsNotNull(routeValues);
+        Assert.AreEqual(RunId, routeValues["runId"]);
+        Assert.AreEqual(900007, routeValues[nameof(BillingInstructionsIndexModel.OrganisationId)]);
+        CollectionAssert.AreEqual(new[] { BillingInstruction.Delta }, (BillingInstruction[])routeValues[nameof(BillingInstructionsIndexModel.BillingInstructions)]!);
+        CollectionAssert.AreEqual(new[] { BillingStatus.Accepted }, (BillingStatus[])routeValues[nameof(BillingInstructionsIndexModel.BillingStatuses)]!);
+        Assert.AreEqual(3, routeValues["page"]);
+        Assert.AreEqual(25, routeValues["pageSize"]);
+    }
+
+    [TestMethod]
+    [DataRow(1, 2008, DisplayName = "Some instructions are still pending")]
+    [DataRow(0, 0, DisplayName = "No instruction has been accepted")]
+    public async Task Check_WhenTheDraftCannotBeGeneratedYet_ReturnsToBillingInstructions(int pending, int accepted)
+    {
+        // Arrange
+        SetupDecisions(BuildDecisions(pending: pending, accepted: accepted));
+        var billingInstructions = new BillingInstructionsIndexModel { BillingStatuses = [BillingStatus.Pending], Page = 2 };
+
+        // Act
+        var result = await controller.Check(RunId, billingInstructions) as RedirectToRouteResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        Assert.AreEqual(2, result.RouteValues["page"]);
+        CollectionAssert.AreEqual(new[] { BillingStatus.Pending }, (BillingStatus[])result.RouteValues[nameof(BillingInstructionsIndexModel.BillingStatuses)]!);
+    }
+
+    [TestMethod]
+    public async Task Check_WhenTheRunIsNotAnOfficialRun_ShowsTheErrorPage()
+    {
+        // Arrange
+        SetupRun(BuildRun(RunClassification.Test));
+
+        // Act
+        var result = await controller.Check(RunId, new BillingInstructionsIndexModel()) as RedirectToActionResult;
+
+        // Assert
+        Assert.AreEqual("StandardError", result?.ControllerName);
+    }
+
+    [TestMethod]
+    [DataRow(BillingRunStatus.Completed, true, DisplayName = "The billing file is already shared")]
+    [DataRow(BillingRunStatus.Started, false, DisplayName = "A draft is already generating")]
+    public async Task Check_WhenTheDraftCanNoLongerBeGenerated_GoesToCalculationDetails(BillingRunStatus billingRunStatus, bool isShared)
+    {
+        // Arrange
+        SetupRun(BuildRun(billingRunStatus: billingRunStatus, isShared: isShared));
+
+        // Act
+        var result = await controller.Check(RunId, new BillingInstructionsIndexModel()) as RedirectToActionResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ActionNames.Index, result.ActionName);
+        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.ControllerName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+    }
+
+    [TestMethod]
+    public async Task Check_WhenTheRunIsNotFound_Throws()
+    {
+        // Arrange
+        SetupRun(null);
+
+        // Act & Assert
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => controller.Check(RunId, new BillingInstructionsIndexModel()));
+    }
+
+    [TestMethod]
+    public async Task Check_WhenTheDecisionsCannotBeLoaded_Throws()
+    {
+        // Arrange
+        apiService
+            .Setup(s => s.CallApi(HttpMethod.Post, $"v1/producerBillingInstructions/{RunId}", null, It.IsAny<object?>(), default))
+            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+        // Act & Assert
+        await Assert.ThrowsExceptionAsync<HttpRequestException>(() => controller.Check(RunId, new BillingInstructionsIndexModel()));
+    }
+
+    [TestMethod]
+    public async Task Generate_StartsGeneratingTheDraftAndShowsTheGeneratingPage()
+    {
+        // Act
+        var result = await controller.Generate(RunId) as RedirectToRouteResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(RouteNames.DraftBillingFileGenerating, result.RouteName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        apiService.Verify(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Generate_WhenTheDraftCannotBeGeneratedYet_DoesNotStartGenerating()
+    {
+        // Arrange
+        SetupDecisions(BuildDecisions(pending: 1));
+
+        // Act
+        var result = await controller.Generate(RunId) as RedirectToRouteResult;
+
+        // Assert
+        Assert.AreEqual(RouteNames.BillingInstructionsIndex, result?.RouteName);
+        apiService.Verify(s => s.CallApi(HttpMethod.Put, It.IsAny<string>(), null, null, default), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Generate_WhenTheApiFails_Throws()
+    {
+        // Arrange
+        apiService
+            .Setup(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default))
+            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+        // Act & Assert
+        await Assert.ThrowsExceptionAsync<HttpRequestException>(() => controller.Generate(RunId));
+    }
+
+    [TestMethod]
+    public async Task Generating_ShowsTheRunAndItsDecisions()
+    {
+        // Act
+        var result = await controller.Generating(RunId) as ViewResult;
+
+        // Assert
+        var model = result?.Model as DraftBillingFileGeneratingViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(RunId, model.Run.RunId);
+        Assert.AreEqual(3708, model.Decisions.Organisations);
+    }
+
+    private static CalculatorRunDto BuildRun(
+        RunClassification classification = RunClassification.Initial,
+        BillingRunStatus billingRunStatus = BillingRunStatus.None,
+        bool isShared = false) => new()
+    {
+        RunId = RunId,
+        RunName = "November initial",
+        RelativeYear = new RelativeYear(2026),
+        RunClassification = classification,
+        CalculationRunStatus = CalculationRunStatus.Completed,
+        BillingRunStatus = billingRunStatus,
+        BillingFile = isShared ? new CalculatorRunDto.BillingFileDto { IsShared = true, IsLatest = true } : null
+    };
+
+    private static ProducerBillingInstructionsResponseDto BuildDecisions(int pending = 0, int accepted = 2008) => new()
+    {
+        CalculatorRunId = RunId,
+        TotalAcceptedRecords = accepted,
+        TotalRejectedRecords = 3,
+        TotalNoactionRecords = 1697,
+        TotalPendingRecords = pending
+    };
+
+    private void SetupRun(CalculatorRunDto? run) =>
+        apiService.Setup(s => s.GetCalculatorRun(RunId)).ReturnsAsync(run);
+
+    private void SetupDecisions(ProducerBillingInstructionsResponseDto decisions) =>
+        apiService
+            .Setup(s => s.CallApi(HttpMethod.Post, $"v1/producerBillingInstructions/{RunId}", null, It.IsAny<object?>(), default))
+            .ReturnsAsync(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonConvert.SerializeObject(decisions)) });
+}
