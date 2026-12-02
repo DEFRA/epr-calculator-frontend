@@ -37,9 +37,16 @@
             <div class="govuk-width-container">
                 <div class="govuk-service-navigation__container">
                     <span class="govuk-service-navigation__service-name">
-                        <a href="/" class="govuk-service-navigation__link">
-                            Calculate waste disposal fees
-                        </a>
+                        @if (ViewData["HideServiceLink"] is true)
+                        {
+                            <span class="govuk-service-navigation__text">Calculate waste disposal fees</span>
+                        }
+                        else
+                        {
+                            <a href="/" class="govuk-service-navigation__link">
+                                Calculate waste disposal fees
+                            </a>
+                        }
                     </span>
                 </div>
                 @if (User.Identity?.IsAuthenticated == true)

@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace EPR.Calculator.Frontend.Controllers;
 
 /// <summary>
-/// Signs the user out and shows a signed-out page using the service layout.
-/// Replaces Microsoft.Identity.Web.UI's sign-out, whose SignedOut Razor Page is
+/// Shows the signed-out and access denied pages using the service layout, and signs the user out.
+/// Replaces Microsoft.Identity.Web.UI's versions, whose Razor Pages are
 /// not reachable here (Razor Pages are not mapped) and so returned a 404.
 /// </summary>
 [AllowAnonymous]
@@ -34,6 +34,13 @@ public class AccountController : BaseController
     [HttpGet]
     public IActionResult SignedOut()
     {
+        return View();
+    }
+
+    [HttpGet]
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
         return View();
     }
 }
