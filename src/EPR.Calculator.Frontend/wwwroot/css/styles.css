@@ -103,8 +103,7 @@
 }
 
 .govuk-notification-banner--failure {
-    border-color: var(--govuk-error-colour);
-    background-color: var(--govuk-error-colour);
+    --_govuk-notification-banner-colour: var(--govuk-error-colour);
 }
 
 /* Shrink the checkbox column to its content; Organisation name has no set
