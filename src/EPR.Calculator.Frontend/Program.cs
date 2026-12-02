@@ -55,6 +55,7 @@ builder.Services.Configure<CookieAuthenticationOptions>(
     CookieAuthenticationDefaults.AuthenticationScheme,
     options =>
     {
+        options.AccessDeniedPath = "/Account/AccessDenied";
         options.Cookie.Name = ".PayCal.Auth";
         options.Cookie.SameSite = SameSiteMode.None; // Required for auth flow redirects
     });

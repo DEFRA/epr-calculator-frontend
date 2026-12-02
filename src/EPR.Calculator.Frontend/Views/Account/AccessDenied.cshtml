@@ -1,0 +1,19 @@
+@inject IConfiguration Configuration
+@{
+    ViewData["Title"] = "You do not have permission to access this service";
+    ViewData["HideServiceLink"] = true;
+}
+
+<div class="govuk-grid-row govuk-!-margin-top-6">
+    <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">You do not have permission to access this service</h1>
+        <p class="govuk-body">Your account does not have access to this service.</p>
+
+        <h2 class="govuk-heading-m">How to request access</h2>
+        <p class="govuk-body">Ask a Defra colleague with access to ServiceNow to request access to Calculate waste disposal fees for you.</p>
+        <p class="govuk-body">If you have access to ServiceNow, you can follow the instructions to submit the request yourself.</p>
+        <p class="govuk-body">
+            <a href="@Configuration["AccessRequestInstructionsUrl"]" class="govuk-link govuk-link--no-visited-state" target="_blank" rel="noreferrer noopener">Read the access request instructions (opens in a new tab)</a>
+        </p>
+    </div>
+</div>
