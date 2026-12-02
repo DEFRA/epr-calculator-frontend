@@ -23,12 +23,13 @@ public class BillingInstructionsController(
     /// </summary>
     /// <param name="runId">The ID of the calculation run to retrieve billing data for.</param>
     /// <param name="request">The pagination and filtering parameters.</param>
+    /// <param name="search">True when the Search button was used, rather than a filter or page link.</param>
     /// <returns>
     ///     An <see cref="IActionResult" /> that renders the billing instructions view,
     ///     or redirects to a standard error page if the calculation run ID is invalid.
     /// </returns>
     [HttpGet("BillingInstructions/{runId}", Name = RouteNames.BillingInstructionsIndex)]
-    public async Task<IActionResult> IndexAsync([FromRoute] int runId, [FromQuery] BillingInstructionsIndexModel request)
+    public async Task<IActionResult> IndexAsync([FromRoute] int runId, [FromQuery] BillingInstructionsIndexModel request, [FromQuery] bool search = false)
     {
         if (runId <= 0)
             throw new ArgumentOutOfRangeException(nameof(runId), "RunId must be greater than zero.");
@@ -48,7 +49,18 @@ public class BillingInstructionsController(
             HttpContext.Session.Remove(SessionConstants.IsRedirected);
         }
 
+        var searchText = ModelState[nameof(request.OrganisationId)]?.AttemptedValue?.Trim();
+        var isInvalidSearch = !string.IsNullOrEmpty(searchText) && request.OrganisationId is not > 0;
+
+        // The API rejects invalid IDs, so get the run's totals without the search and show no organisations.
+        if (isInvalidSearch)
+            request = request with { OrganisationId = null };
+
         var producerBillingInstructionsResponseDto = await GetBillingData(runId, request);
+
+        if (isInvalidSearch && producerBillingInstructionsResponseDto != null)
+            producerBillingInstructionsResponseDto = producerBillingInstructionsResponseDto with { Records = [], AllProducerIds = [], TotalRecords = 0 };
+
         var billingInstructionsViewModel = mapper.MapToViewModel(
             producerBillingInstructionsResponseDto,
             request,
@@ -86,6 +98,8 @@ public class BillingInstructionsController(
 
         billingInstructionsViewModel.DecisionSuccess = decisionSuccess?.RunId == runId ? decisionSuccess : null;
         billingInstructionsViewModel.HasNoSelectionError = hasNoSelectionError;
+        billingInstructionsViewModel.HasEmptySearchError = search && string.IsNullOrEmpty(searchText);
+        billingInstructionsViewModel.InvalidOrganisationId = isInvalidSearch ? searchText : null;
 
         return View(billingInstructionsViewModel);
     }
