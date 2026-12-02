@@ -28,11 +28,13 @@ public static class ServiceRegistration
             .AddDownstreamApi("DownstreamApi", downstreamApiConfig)
             .AddDistributedTokenCaches();
 
-        // Rebrands the OIDC correlation/nonce cookies issued during the auth redirect flow.
         services.Configure<OpenIdConnectOptions>(
             OpenIdConnectDefaults.AuthenticationScheme,
             options =>
             {
+                options.Prompt = OpenIdConnectPrompt.SelectAccount;
+
+                // Rebrands the OIDC correlation/nonce cookies issued during the auth redirect flow.
                 options.NonceCookie.Name = ".PayCal.OIDC.Nonce.";
                 options.CorrelationCookie.Name = ".PayCal.OIDC.Correlation.";
             });
