@@ -173,7 +173,13 @@
 
     @if (!noSearchResults)
     {
-        <div class="billing-selection-bar">
+        <div class="billing-selection-bar @(Model.HasNoSelectionError ? "govuk-form-group--error billing-selection-bar--error" : "")">
+            @if (Model.HasNoSelectionError)
+            {
+                <p class="govuk-error-message">
+                    <span class="govuk-visually-hidden">Error:</span> @ErrorMessages.BillingInstructionsNoOrgsSelected
+                </p>
+            }
             <div class="billing-selection-bar__checkboxes">
                 @using (Html.BeginForm(ActionNames.SelectAll, null, FormMethod.Post))
                 {

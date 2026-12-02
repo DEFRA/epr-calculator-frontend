@@ -116,6 +116,23 @@
     white-space: nowrap;
 }
 
+/* Padding, not margin, so the red error line joins up with the table's. */
+.billing-selection-bar--error {
+    margin-bottom: 0;
+    padding-bottom: 20px;
+}
+
+.billing-selection-bar--error .govuk-error-message {
+    flex-basis: 100%;
+    margin-bottom: 0;
+}
+
+/* Collapsed borders would ignore the gap between the red line and the rows. */
+.billing-table--error {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
 .text-area-margin-bottom
 {
     margin-bottom : 0px !important;
