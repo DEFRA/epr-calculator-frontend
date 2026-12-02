@@ -54,12 +54,14 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
             SelectedRows         = organisations,
             TablePaginationModel = new PaginationViewModel
             {
-                Records     = organisations,
-                Page        = request.Page,
-                PageSize    = request.PageSize,
-                Total       = billingData?.TotalRecords ?? 0,
-                RouteName   = RouteNames.BillingInstructionsIndex,
-                RouteValues = new RouteValueDictionary
+                Records          = organisations,
+                Page             = request.Page,
+                PageSize         = request.PageSize,
+                Total            = billingData?.TotalRecords ?? 0,
+                ResultName       = "organisation",
+                ResultNamePlural = "organisations",
+                RouteName        = RouteNames.BillingInstructionsIndex,
+                RouteValues      = new RouteValueDictionary
                 {
                     ["runId"]                                                   = billingData?.CalculatorRunId ?? 0,
                     [nameof(BillingInstructionsIndexModel.PageSize)]            = request.PageSize,

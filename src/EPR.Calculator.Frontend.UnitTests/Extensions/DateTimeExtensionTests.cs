@@ -6,6 +6,21 @@ namespace EPR.Calculator.Frontend.UnitTests.Extensions
     public class DateTimeExtensionTests
     {
         [TestMethod]
+        [DataRow(2026, 11, 5, 9, 49, "05.11.2026 at 09:49")]
+        [DataRow(2026, 7, 28, 14, 11, "28.07.2026 at 15:11")]
+        public void DisplayAsNumericDateAtTime_ShowsUkTimeWithLeadingZerosAndA24HourClock(int year, int month, int day, int hour, int minute, string expected)
+        {
+            // Arrange
+            var utcDateTime = new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Utc);
+
+            // Act
+            var result = utcDateTime.DisplayAsNumericDateAtTime();
+
+            // Assert
+            Assert.AreEqual(expected, result);
+        }
+
+        [TestMethod]
         public void ToUKDateTimeDisplay_ShouldConvertUtcToUKTime()
         {
             // Arrange

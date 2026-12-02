@@ -17,7 +17,6 @@ namespace EPR.Calculator.Frontend.UnitTests.Controllers;
 public class DashboardControllerTests
 {
     private const int RelativeYearStartingMonth = 4;
-    private static readonly int[] ExpectedActiveCalculationIds = [1, 2];
 
     private static readonly KeyValuePair<string, string?>[] RelativeYearStartingMonthConfiguration =
     [
@@ -36,8 +35,8 @@ public class DashboardControllerTests
         apiService = new Mock<IEprCalculatorApiService>();
 
         apiService
-            .Setup(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>()))
-            .ReturnsAsync([]);
+            .Setup(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CalculatorRunsSort>()))
+            .ReturnsAsync((RelativeYear _, int page, int pageSize, CalculatorRunsSort _) => new CalculatorRunsPageDto { PageNumber = page, PageSize = pageSize });
 
         session = new InMemorySession();
         configuration = new ConfigurationBuilder()
@@ -46,28 +45,63 @@ public class DashboardControllerTests
     }
 
     [TestMethod]
-    public async Task Index_WhenRunsContainDeleted_FiltersThemOut()
+    public async Task Index_PassesThePageItemsPerPageAndSortToTheApi()
     {
         // Arrange
+        session.SetInt32(SessionConstants.RelativeYear, 2024);
         apiService
-            .Setup(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>()))
-            .ReturnsAsync([
-                BuildRun(1, RunClassification.None),
-                BuildRun(2, RunClassification.Test),
-                BuildRun(3, RunClassification.Deleted)
-            ]);
-
+            .Setup(service => service.FindCalculatorRuns(new RelativeYear(2024), 2, 25, CalculatorRunsSort.Oldest))
+            .ReturnsAsync(new CalculatorRunsPageDto { Records = [BuildRun(1, RunClassification.Test)], TotalRecords = 26, PageNumber = 2, PageSize = 25 });
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index() as ViewResult;
+        var result = await controller.Index(new DashboardIndexModel { Page = 2, PageSize = 25, Sort = CalculatorRunsSort.Oldest }) as ViewResult;
 
         // Assert
         var model = result?.Model as DashboardViewModel;
         Assert.IsNotNull(model);
+        Assert.AreEqual(1, model.Calculations.Single().Run.RunId);
+        Assert.AreEqual(CalculatorRunsSort.Oldest, model.Sort);
+        Assert.AreEqual(2, model.Pagination.Page);
+        Assert.AreEqual(25, model.Pagination.PageSize);
+        Assert.AreEqual(26, model.Pagination.Total);
+        Assert.AreEqual(RouteNames.DashboardIndex, model.Pagination.RouteName);
+        Assert.AreEqual(CalculatorRunsSort.Oldest, model.Pagination.RouteValues["sort"]);
+    }
 
-        var calculationIds = model.Calculations.Select(calculation => calculation.Run.RunId).ToList();
-        CollectionAssert.AreEquivalent(ExpectedActiveCalculationIds, calculationIds);
+    [TestMethod]
+    public async Task Index_WhenItemsPerPageIsNotAnOption_UsesTheDefault()
+    {
+        // Arrange
+        var controller = BuildController();
+
+        // Act
+        await controller.Index(new DashboardIndexModel { PageSize = 37 });
+
+        // Assert
+        apiService.Verify(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>(), 1, CommonConstants.DefaultPageSize, CalculatorRunsSort.Newest));
+    }
+
+    [TestMethod]
+    public async Task Index_WhenPageIsPastTheEnd_ShowsTheLastPage()
+    {
+        // Arrange
+        apiService
+            .Setup(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>(), 9, 10, CalculatorRunsSort.Newest))
+            .ReturnsAsync(new CalculatorRunsPageDto { TotalRecords = 23, PageNumber = 9, PageSize = 10 });
+        apiService
+            .Setup(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>(), 3, 10, CalculatorRunsSort.Newest))
+            .ReturnsAsync(new CalculatorRunsPageDto { Records = [BuildRun(21, RunClassification.Test)], TotalRecords = 23, PageNumber = 3, PageSize = 10 });
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.Index(new DashboardIndexModel { Page = 9 }) as ViewResult;
+
+        // Assert
+        var model = result?.Model as DashboardViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(3, model.Pagination.Page);
+        Assert.AreEqual(21, model.Calculations.Single().Run.RunId);
     }
 
     [TestMethod]
@@ -77,15 +111,19 @@ public class DashboardControllerTests
         var runId = 10;
 
         apiService
-            .Setup(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>()))
-            .ReturnsAsync([
-                BuildRun(runId, RunClassification.Initial, CalculationRunStatus.Completed, isShared: true)
-            ]);
+            .Setup(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CalculatorRunsSort>()))
+            .ReturnsAsync(new CalculatorRunsPageDto
+            {
+                Records = [BuildRun(runId, RunClassification.Initial, CalculationRunStatus.Completed, isShared: true)],
+                TotalRecords = 1,
+                PageNumber = 1,
+                PageSize = 10
+            });
 
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index() as ViewResult;
+        var result = await controller.Index(new DashboardIndexModel()) as ViewResult;
 
         // Assert
         var model = result?.Model as DashboardViewModel;
@@ -105,14 +143,14 @@ public class DashboardControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index() as ViewResult;
+        var result = await controller.Index(new DashboardIndexModel()) as ViewResult;
 
         // Assert
         var model = result?.Model as DashboardViewModel;
         Assert.IsNotNull(model);
         Assert.AreEqual(currentRelativeYear, model.RelativeYear);
         Assert.AreEqual(currentRelativeYear.Value, session.GetInt32(SessionConstants.RelativeYear));
-        apiService.Verify(service => service.FindCalculatorRuns(currentRelativeYear));
+        apiService.Verify(service => service.FindCalculatorRuns(currentRelativeYear, 1, 10, CalculatorRunsSort.Newest));
     }
 
     [TestMethod]
@@ -123,13 +161,13 @@ public class DashboardControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index() as ViewResult;
+        var result = await controller.Index(new DashboardIndexModel()) as ViewResult;
 
         // Assert
         var model = result?.Model as DashboardViewModel;
         Assert.IsNotNull(model);
         Assert.AreEqual(new RelativeYear(2024), model.RelativeYear);
-        apiService.Verify(service => service.FindCalculatorRuns(new RelativeYear(2024)));
+        apiService.Verify(service => service.FindCalculatorRuns(new RelativeYear(2024), 1, 10, CalculatorRunsSort.Newest));
     }
 
     [TestMethod]
@@ -139,7 +177,7 @@ public class DashboardControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index() as ViewResult;
+        var result = await controller.Index(new DashboardIndexModel()) as ViewResult;
 
         // Assert
         var model = result?.Model as DashboardViewModel;
@@ -157,7 +195,7 @@ public class DashboardControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index() as ViewResult;
+        var result = await controller.Index(new DashboardIndexModel()) as ViewResult;
 
         // Assert
         var model = result?.Model as DashboardViewModel;
@@ -177,7 +215,7 @@ public class DashboardControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index() as ViewResult;
+        var result = await controller.Index(new DashboardIndexModel()) as ViewResult;
 
         // Assert
         var model = result?.Model as DashboardViewModel;

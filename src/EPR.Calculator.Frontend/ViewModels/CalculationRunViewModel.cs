@@ -9,7 +9,7 @@ public record CalculationRunViewModel
     public required CalculatorRunDto Run { get; init; }
     private bool IsShared => Run.BillingFile?.IsShared ?? false;
     private bool IsErrored => Run.CalculationRunStatus is CalculationRunStatus.Errored;
-    private bool IsRunning => Run.CalculationRunStatus is CalculationRunStatus.Started;
+    private bool IsRunning => Run.CalculationRunStatus is CalculationRunStatus.None or CalculationRunStatus.Started;
 
     public bool HasTag => !string.IsNullOrWhiteSpace(TagStyle);
     public bool HasLink => !string.IsNullOrWhiteSpace(RunDetailLink);
@@ -31,6 +31,7 @@ public record CalculationRunViewModel
             {
                 RunClassification.Initial or RunClassification.Recalculation => "govuk-tag govuk-tag--purple",
                 RunClassification.Test => "govuk-tag govuk-tag--yellow",
+                RunClassification.None when Run.CalculationRunStatus is CalculationRunStatus.Completed => "govuk-tag",
                 _ => ""
             };
         }
