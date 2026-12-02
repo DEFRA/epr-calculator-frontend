@@ -1,4 +1,5 @@
 ﻿using EPR.Calculator.Frontend.Constants;
+using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,9 @@ public class DesignatedRunWithBillingFileController(
             logger.LogError("No run details found for runId: {runId}", runId);
             return RedirectToError();
         }
+
+        if (viewModel.Run.BillingRunStatus == BillingRunStatus.None)
+            return RedirectToAction(ActionNames.Index, ControllerNames.ClassifyRunConfirmation, new { runId });
 
         return View(ViewNames.CalculationRunOverviewIndex, viewModel);
     }
