@@ -226,14 +226,14 @@
     }
 
     <div class="govuk-button-group">
-        <form asp-action="AcceptSelected" asp-controller="BillingInstructions" method="post" data-prevent-double-click="true" data-submit-selected-form>
-            <button type="submit" class="govuk-button govuk-button--secondary govuk-!-margin-right-4" data-module="govuk-button" id="accept-selection-btn">
+        <form asp-action="AcceptSelected" asp-controller="BillingInstructions" method="post" data-submit-selected-form>
+            <button type="submit" class="govuk-button govuk-button--secondary govuk-!-margin-right-4" data-module="govuk-button" data-prevent-double-click="true" id="accept-selection-btn">
                 Accept selected
             </button>
             <input type="hidden" name="runId" value="@Model.RunId" />
         </form>
-        <form asp-action="RejectSelected" asp-controller="BillingInstructions" method="post" data-prevent-double-click="true" data-submit-selected-form>
-            <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button" id="reject-selection-btn">
+        <form asp-action="RejectSelected" asp-controller="BillingInstructions" method="post" data-submit-selected-form>
+            <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-prevent-double-click="true" id="reject-selection-btn">
                 Reject selected
             </button>
             <input type="hidden" name="runId" value="@Model.RunId" />
@@ -264,6 +264,15 @@
 </div>
 
 <script type="text/javascript" nonce="@Context.Items["CspNonce"]">
+    // The browser can restore this page from its back/forward cache without asking the server,
+    // so remove one-off messages and re-enable the buttons.
+    window.addEventListener("pageshow", event => {
+        if (!event.persisted) return;
+
+        document.getElementById("accept-success-banner")?.remove();
+        document.querySelectorAll("[data-submit-selected-form] button").forEach(button => button.disabled = false);
+    });
+
     document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll("[data-submit-selected-form]").forEach(form => {
             form.addEventListener("submit", () => {

@@ -123,6 +123,6 @@
         /// <summary>
         /// Error message for No Organisations selected on the Billing Instructions page.
         /// </summary>
-        public const string BillingInstructionsNoOrgsSelected = "Select at least one organisation to accept or reject.";
+        public const string BillingInstructionsNoOrgsSelected = "Select at least one organisation to accept or reject";
     }
 }
