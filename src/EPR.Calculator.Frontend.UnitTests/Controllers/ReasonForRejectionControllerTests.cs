@@ -71,7 +71,7 @@ public class ReasonForRejectionControllerTests
     }
 
     [TestMethod]
-    public async Task Index_WhenNothingSelected_RedirectsToBillingInstructionsWithNoSelectionError()
+    public async Task Index_WhenNothingSelected_RedirectsToBillingInstructionsWithoutError()
     {
         // Arrange
         ARJourneySessionHelper.ClearAllFromSession(httpContext.Session);
@@ -80,7 +80,10 @@ public class ReasonForRejectionControllerTests
         var result = await BuildController().Index(RunId) as RedirectToRouteResult;
 
         // Assert
-        AssertRedirectsToNoSelectionError(result);
+        Assert.IsNotNull(result);
+        Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        Assert.IsFalse(httpContext.Session.GetBooleanFlag(SessionConstants.NoSelectionError));
     }
 
     [TestMethod]
@@ -138,14 +141,6 @@ public class ReasonForRejectionControllerTests
             It.IsAny<IDictionary<string, string?>>(),
             It.IsAny<object>(),
             It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    private void AssertRedirectsToNoSelectionError(RedirectToRouteResult? result)
-    {
-        Assert.IsNotNull(result);
-        Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
-        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
-        Assert.IsTrue(httpContext.Session.GetBooleanFlag(SessionConstants.NoSelectionError));
     }
 
     private ReasonForRejectionController BuildController()

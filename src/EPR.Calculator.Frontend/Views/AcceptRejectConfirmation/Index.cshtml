@@ -50,7 +50,7 @@
             @Html.AntiForgeryToken()
 
             <div class="govuk-button-group">
-                <button type="submit" class="govuk-button" data-module="govuk-button" data-prevent-double-click="true">
+                <button type="submit" class="govuk-button" data-module="govuk-button" data-prevent-double-click="true" id="confirm-rejection-btn">
                     Confirm rejection
                 </button>
                 <a href="@billingInstructionsUrl" class="govuk-link govuk-link--no-visited-state">Cancel</a>
@@ -58,3 +58,13 @@
         }
     </div>
 </div>
+
+<script type="text/javascript" nonce="@Context.Items["CspNonce"]">
+    // Stops a second click while a slow rejection is still being saved.
+    // The browser can restore this page from its back/forward cache, so re-enable the button then.
+    const confirmRejectionButton = document.getElementById("confirm-rejection-btn");
+    confirmRejectionButton.form.addEventListener("submit", () => confirmRejectionButton.disabled = true);
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) confirmRejectionButton.disabled = false;
+    });
+</script>

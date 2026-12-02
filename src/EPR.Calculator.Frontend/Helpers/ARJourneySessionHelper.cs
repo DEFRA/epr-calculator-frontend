@@ -124,23 +124,29 @@ namespace EPR.Calculator.Frontend.Helpers
         }
 
         /// <summary>
-        /// Describes a billing decision saved for the current selection, for the success banner.
+        /// Ends the journey for a billing decision saved for the current selection:
+        /// records the success banner details, naming the organisation when only one was selected,
+        /// then clears the selection.
         /// </summary>
         /// <param name="session">The current user's session.</param>
+        /// <param name="runId">The calculation run the decision was saved for.</param>
         /// <param name="status">The decision that was saved.</param>
-        /// <returns>The success details, naming the organisation when only one was selected.</returns>
-        public static BillingDecisionSuccessViewModel CreateDecisionSuccess(ISession session, BillingStatus status)
+        public static void RecordDecisionSuccess(ISession session, int runId, BillingStatus status)
         {
             var ids = GetFromSession(session);
             int? singleId = ids.Count == 1 ? ids.First() : null;
 
-            return new BillingDecisionSuccessViewModel
+            var decisionSuccess = new BillingDecisionSuccessViewModel
             {
+                RunId = runId,
                 Status = status,
                 Count = ids.Count,
                 OrganisationId = singleId,
                 OrganisationName = singleId.HasValue ? GetNameFromSession(session, singleId.Value) : null,
             };
+
+            session.ClearAllSession();
+            session.SetObject(SessionConstants.BillingDecisionSuccess, decisionSuccess);
         }
 
         /// <summary>

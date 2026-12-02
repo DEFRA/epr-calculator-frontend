@@ -54,6 +54,7 @@ public record BillingDecisionSuccessViewModel
         _ => throw new InvalidOperationException($"{Status} is not a billing decision.")
     };
 
+    public required int RunId { get; init; }
     public required BillingStatus Status { get; init; }
     public int Count { get; init; }
     public int? OrganisationId { get; init; }

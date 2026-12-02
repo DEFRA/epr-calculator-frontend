@@ -2,7 +2,6 @@
 using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Extensions;
 using EPR.Calculator.Frontend.Helpers;
-using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -15,15 +14,17 @@ namespace EPR.Calculator.Frontend.Controllers;
 [Route("[controller]")]
 public class AcceptRejectConfirmationController(
     IEprCalculatorApiService eprCalculatorApiService,
+    IBillingDecisionService billingDecisionService,
     ILogger<AcceptRejectConfirmationController> logger)
     : BaseController
 {
     [HttpGet("{runId:int}")]
     public async Task<IActionResult> IndexAsync(int runId)
     {
+        // No error here: an empty selection usually means the rejection was already confirmed and the user went back.
         var organisationCount = ARJourneySessionHelper.GetFromSession(HttpContext.Session).Count;
         if (organisationCount == 0)
-            return RedirectToNoSelectionError(runId);
+            return RedirectToBillingInstructions(runId);
 
         var reason = HttpContext.Session.GetString(SessionConstants.RejectionReason);
         if (reason == null)
@@ -51,32 +52,10 @@ public class AcceptRejectConfirmationController(
         if (reason == null)
             return RedirectToReasonForRejection(runId);
 
-        var requestDto = new ProducerBillingInstructionsHttpPutRequestDto
-        {
-            OrganisationIds = organisationIds,
-            Status = nameof(BillingStatus.Rejected),
-            ReasonForRejection = reason
-        };
-
-        try
-        {
-            var response = await eprCalculatorApiService.CallApi(
-                HttpMethod.Put,
-                $"v2/producerBillingInstructions/{runId}",
-                body: requestDto);
-
-            response.EnsureSuccessStatusCode();
-        }
-        catch (HttpRequestException ex)
-        {
-            logger.LogError(ex, "Error updating producer billing instructions for run {RunId}", runId);
+        if (!await billingDecisionService.SaveAsync(runId, organisationIds, BillingStatus.Rejected, reason))
             return RedirectToError();
-        }
 
-        var decisionSuccess = ARJourneySessionHelper.CreateDecisionSuccess(HttpContext.Session, BillingStatus.Rejected);
-        HttpContext.Session.ClearAllSession();
-        HttpContext.Session.SetObject(SessionConstants.BillingDecisionSuccess, decisionSuccess);
-
+        ARJourneySessionHelper.RecordDecisionSuccess(HttpContext.Session, runId, BillingStatus.Rejected);
         return RedirectToAction(nameof(Success), new { runId });
     }
 
@@ -88,8 +67,8 @@ public class AcceptRejectConfirmationController(
     public IActionResult Success(int runId)
     {
         var decisionSuccess = HttpContext.Session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess);
-        if (decisionSuccess == null)
-            return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
+        if (decisionSuccess?.RunId != runId)
+            return RedirectToBillingInstructions(runId);
 
         return View(
             ViewNames.RejectionSuccess,
@@ -99,11 +78,11 @@ public class AcceptRejectConfirmationController(
     /// <summary>
     ///     Leaves the success page without the billing instructions page showing the success banner.
     /// </summary>
-    [HttpGet("{runId:int}/Done")]
+    [HttpGet("{runId:int}/" + ActionNames.Done)]
     public IActionResult Done(int runId)
     {
         HttpContext.Session.RemoveKeyIfExists(SessionConstants.BillingDecisionSuccess);
-        return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
+        return RedirectToBillingInstructions(runId);
     }
 
     private RedirectToActionResult RedirectToReasonForRejection(int runId) =>

@@ -31,9 +31,10 @@ public class ReasonForRejectionController(IEprCalculatorApiService eprCalculator
 
     private async Task<IActionResult> ShowReasonPage(int runId, string? reason)
     {
+        // No error here: an empty selection usually means the rejection was already confirmed and the user went back.
         var organisationCount = ARJourneySessionHelper.GetFromSession(HttpContext.Session).Count;
         if (organisationCount == 0)
-            return RedirectToNoSelectionError(runId);
+            return RedirectToBillingInstructions(runId);
 
         var run = await eprCalculatorApiService.GetCalculatorRun(runId);
         if (run == null)

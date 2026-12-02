@@ -28,7 +28,7 @@
             <a href="@Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId = Model.RunId })" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
                 Continue reviewing billing instructions
             </a>
-            <a href="@Url.Action("Done", ControllerNames.AcceptRejectConfirmationController, new { runId = Model.RunId })" class="govuk-link govuk-link--no-visited-state">
+            <a href="@Url.Action(ActionNames.Done, ControllerNames.AcceptRejectConfirmationController, new { runId = Model.RunId })" class="govuk-link govuk-link--no-visited-state">
                 Back to calculation details
             </a>
         </div>
