@@ -33,7 +33,7 @@ public class GlobalExceptionFilterTests
 
         var authServiceMock = new Mock<IAuthenticationService>();
         authServiceMock
-            .Setup(s => s.ChallengeAsync(It.IsAny<HttpContext>(), OpenIdConnectDefaults.AuthenticationScheme, It.IsAny<AuthenticationProperties>()))
+            .Setup(s => s.ChallengeAsync(It.IsAny<HttpContext>(), OpenIdConnectDefaults.AuthenticationScheme, It.Is<OpenIdConnectChallengeProperties>(p => p.Scope!.Contains("openid") && p.Scope!.Contains("scope1"))))
             .Returns(Task.CompletedTask)
             .Verifiable();
 
