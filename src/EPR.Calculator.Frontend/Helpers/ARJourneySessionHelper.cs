@@ -1,6 +1,8 @@
 ﻿using System.Globalization;
 using EPR.Calculator.Frontend.Constants;
+using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Extensions;
+using EPR.Calculator.Frontend.ViewModels;
 
 namespace EPR.Calculator.Frontend.Helpers
 {
@@ -119,6 +121,26 @@ namespace EPR.Calculator.Frontend.Helpers
                 default:
                     return $"{ids.Count.ToString("N0", CultureInfo.GetCultureInfo("en-GB"))} organisations selected";
             }
+        }
+
+        /// <summary>
+        /// Describes a billing decision saved for the current selection, for the success banner.
+        /// </summary>
+        /// <param name="session">The current user's session.</param>
+        /// <param name="status">The decision that was saved.</param>
+        /// <returns>The success details, naming the organisation when only one was selected.</returns>
+        public static BillingDecisionSuccessViewModel CreateDecisionSuccess(ISession session, BillingStatus status)
+        {
+            var ids = GetFromSession(session);
+            int? singleId = ids.Count == 1 ? ids.First() : null;
+
+            return new BillingDecisionSuccessViewModel
+            {
+                Status = status,
+                Count = ids.Count,
+                OrganisationId = singleId,
+                OrganisationName = singleId.HasValue ? GetNameFromSession(session, singleId.Value) : null,
+            };
         }
 
         /// <summary>

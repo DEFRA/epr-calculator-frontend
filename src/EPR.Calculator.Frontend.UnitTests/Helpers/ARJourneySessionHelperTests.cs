@@ -1,5 +1,7 @@
-﻿using EPR.Calculator.Frontend.Helpers;
+﻿using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.UnitTests.Mocks;
+using EPR.Calculator.Frontend.ViewModels;
 
 namespace EPR.Calculator.Frontend.UnitTests.Helpers
 {
@@ -207,6 +209,30 @@ namespace EPR.Calculator.Frontend.UnitTests.Helpers
             ARJourneySessionHelper.ClearAllFromSession(_session);
 
             Assert.IsNull(ARJourneySessionHelper.GetNameFromSession(_session, 1));
+        }
+
+        [TestMethod]
+        public void CreateDecisionSuccess_WhenOneSelected_NamesTheOrganisation()
+        {
+            ARJourneySessionHelper.AddToSession(_session, [123456]);
+            ARJourneySessionHelper.AddNamesToSession(_session, [KeyValuePair.Create(123456, "Global Solutions Inc.")]);
+
+            var result = ARJourneySessionHelper.CreateDecisionSuccess(_session, BillingStatus.Rejected);
+
+            Assert.AreEqual(
+                new BillingDecisionSuccessViewModel { Status = BillingStatus.Rejected, Count = 1, OrganisationId = 123456, OrganisationName = "Global Solutions Inc." },
+                result);
+        }
+
+        [TestMethod]
+        public void CreateDecisionSuccess_WhenSeveralSelected_CountsThemWithoutNamingAny()
+        {
+            ARJourneySessionHelper.AddToSession(_session, [1, 2, 3]);
+            ARJourneySessionHelper.AddNamesToSession(_session, [KeyValuePair.Create(1, "First")]);
+
+            var result = ARJourneySessionHelper.CreateDecisionSuccess(_session, BillingStatus.Accepted);
+
+            Assert.AreEqual(new BillingDecisionSuccessViewModel { Status = BillingStatus.Accepted, Count = 3 }, result);
         }
     }
 }

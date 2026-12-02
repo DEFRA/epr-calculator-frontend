@@ -24,7 +24,9 @@
 
         public const string IsRedirected = "IsRedirected";
 
-        public const string AcceptSuccess = "AcceptSuccess";
+        public const string BillingDecisionSuccess = "BillingDecisionSuccess";
+
+        public const string RejectionReason = "RejectionReason";
 
         public const string NoSelectionError = "NoSelectionError";
     }

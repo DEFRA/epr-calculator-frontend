@@ -1,8 +1,11 @@
 ﻿using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Controllers;
 using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Extensions;
+using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
+using EPR.Calculator.Frontend.UnitTests.Mocks;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -13,8 +16,9 @@ namespace EPR.Calculator.Frontend.UnitTests.Controllers;
 [TestClass]
 public class ReasonForRejectionControllerTests
 {
-    private const int RelativeYearValue = 2025;
-    private const string TestUserName = "Test User";
+    private const int RunId = 101;
+    private const string RunName = "October recalculation";
+    private const int RelativeYearValue = 2026;
 
     private Mock<IEprCalculatorApiService> apiService = null!;
     private DefaultHttpContext httpContext = null!;
@@ -23,47 +27,72 @@ public class ReasonForRejectionControllerTests
     public void TestInitialize()
     {
         apiService = new Mock<IEprCalculatorApiService>();
-        httpContext = new DefaultHttpContext();
+        apiService
+            .Setup(service => service.GetCalculatorRun(RunId))
+            .ReturnsAsync(BuildRun());
+        httpContext = new DefaultHttpContext { Session = new MockHttpSession() };
+        ARJourneySessionHelper.AddToSession(httpContext.Session, [11, 22, 33]);
     }
 
     [TestMethod]
-    public async Task Index_WhenRunExists_ReturnsReasonForRejectionViewWithEmptyReason()
+    public async Task Index_WhenNoReasonGivenYet_ReturnsReasonViewDescribingTheRejection()
     {
-        // Arrange
-        const int runId = 101;
-        const string runName = "Run 101";
-        apiService
-            .Setup(service => service.GetCalculatorRun(runId))
-            .ReturnsAsync(BuildRun(runId, runName));
-        var controller = BuildController();
-
         // Act
-        var result = await controller.Index(runId) as ViewResult;
-        var model = result?.Model as AcceptRejectConfirmationViewModel;
+        var result = await BuildController().Index(RunId) as ViewResult;
 
         // Assert
         Assert.IsNotNull(result);
         Assert.AreEqual(ViewNames.ReasonForRejectionIndex, result.ViewName);
+        Assert.AreEqual(
+            new RejectionViewModel
+            {
+                RunId = RunId,
+                RunName = RunName,
+                RelativeYear = new RelativeYear(RelativeYearValue),
+                OrganisationCount = 3,
+                Reason = null
+            },
+            result.Model);
+    }
+
+    [TestMethod]
+    public async Task Index_WhenReasonAlreadyGiven_PrefillsIt()
+    {
+        // Arrange
+        httpContext.Session.SetString(SessionConstants.RejectionReason, "Threshold validation failed");
+
+        // Act
+        var result = await BuildController().Index(RunId) as ViewResult;
+
+        // Assert
+        var model = result?.Model as RejectionViewModel;
         Assert.IsNotNull(model);
-        Assert.AreEqual(runId, model.RunId);
-        Assert.AreEqual(runName, model.RunName);
-        Assert.AreEqual(BillingStatus.Rejected, model.Status);
-        Assert.IsNull(model.Reason);
-        apiService.Verify(service => service.GetCalculatorRun(runId), Times.Once);
+        Assert.AreEqual("Threshold validation failed", model.Reason);
+    }
+
+    [TestMethod]
+    public async Task Index_WhenNothingSelected_RedirectsToBillingInstructionsWithNoSelectionError()
+    {
+        // Arrange
+        ARJourneySessionHelper.ClearAllFromSession(httpContext.Session);
+
+        // Act
+        var result = await BuildController().Index(RunId) as RedirectToRouteResult;
+
+        // Assert
+        AssertRedirectsToNoSelectionError(result);
     }
 
     [TestMethod]
     public async Task Index_WhenRunNotFound_RedirectsToStandardError()
     {
         // Arrange
-        const int runId = 202;
         apiService
-            .Setup(service => service.GetCalculatorRun(runId))
+            .Setup(service => service.GetCalculatorRun(RunId))
             .ReturnsAsync((CalculatorRunDto?)null);
-        var controller = BuildController();
 
         // Act
-        var result = await controller.Index(runId) as RedirectToActionResult;
+        var result = await BuildController().Index(RunId) as RedirectToActionResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -72,80 +101,51 @@ public class ReasonForRejectionControllerTests
     }
 
     [TestMethod]
-    public async Task IndexPost_WhenModelStateIsInvalid_RedisplaysReasonForRejectionViewWithPostedReason()
+    public async Task IndexPost_WhenModelStateIsInvalid_RedisplaysReasonViewWithPostedReasonAndDoesNotKeepIt()
     {
         // Arrange
-        const int runId = 303;
-        const string runName = "Run 303";
-        const string postedReason = "   "; // Would be flagged by FluentValidation in the pipeline
-        apiService
-            .Setup(service => service.GetCalculatorRun(runId))
-            .ReturnsAsync(BuildRun(runId, runName));
-        var model = BuildModel(runId, postedReason);
+        const string postedReason = "   ";
         var controller = BuildController();
-        controller.ModelState.AddModelError(nameof(model.Reason), ErrorMessages.ReasonForRejectionRequired);
+        controller.ModelState.AddModelError(nameof(ReasonForRejectionFormModel.Reason), ErrorMessages.ReasonForRejectionRequired);
 
         // Act
-        var result = await controller.IndexPost(runId, model) as ViewResult;
-        var resultModel = result?.Model as AcceptRejectConfirmationViewModel;
+        var result = await controller.IndexPost(RunId, BuildModel(postedReason)) as ViewResult;
 
         // Assert
         Assert.IsNotNull(result);
         Assert.AreEqual(ViewNames.ReasonForRejectionIndex, result.ViewName);
-        Assert.IsNotNull(resultModel);
-        Assert.AreEqual(runId, resultModel.RunId);
-        Assert.AreEqual(runName, resultModel.RunName);
-        Assert.AreEqual(BillingStatus.Rejected, resultModel.Status);
-        Assert.AreEqual(postedReason, resultModel.Reason);
-        Assert.IsFalse(controller.ModelState.IsValid);
+        var model = result.Model as RejectionViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(postedReason, model.Reason);
+        Assert.IsNull(httpContext.Session.GetString(SessionConstants.RejectionReason));
     }
 
     [TestMethod]
-    public async Task IndexPost_WhenModelStateIsValid_ReturnsAcceptRejectConfirmationViewWithPostedReason()
+    public async Task IndexPost_WhenModelStateIsValid_KeepsReasonAndRedirectsToConfirmation()
     {
-        // Arrange
-        const int runId = 404;
-        const string runName = "Run 404";
-        const string rejectionReason = "Threshold validation failed";
-        apiService
-            .Setup(service => service.GetCalculatorRun(runId))
-            .ReturnsAsync(BuildRun(runId, runName));
-        var model = BuildModel(runId, rejectionReason);
-        var controller = BuildController();
-
         // Act
-        var result = await controller.IndexPost(runId, model) as ViewResult;
-        var resultModel = result?.Model as AcceptRejectConfirmationViewModel;
+        var result = await BuildController().IndexPost(RunId, BuildModel("Threshold validation failed")) as RedirectToActionResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ViewNames.AcceptRejectConfirmationIndex, result.ViewName);
-        Assert.IsNotNull(resultModel);
-        Assert.AreEqual(runId, resultModel.RunId);
-        Assert.AreEqual(runName, resultModel.RunName);
-        Assert.AreEqual(BillingStatus.Rejected, resultModel.Status);
-        Assert.AreEqual(rejectionReason, resultModel.Reason);
-        Assert.IsTrue(controller.ModelState.IsValid);
+        Assert.AreEqual(ActionNames.Index, result.ActionName);
+        Assert.AreEqual(ControllerNames.AcceptRejectConfirmationController, result.ControllerName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        Assert.AreEqual("Threshold validation failed", httpContext.Session.GetString(SessionConstants.RejectionReason));
+        apiService.Verify(service => service.CallApi(
+            It.IsAny<HttpMethod>(),
+            It.IsAny<string>(),
+            It.IsAny<IDictionary<string, string?>>(),
+            It.IsAny<object>(),
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [TestMethod]
-    public async Task IndexPost_WhenRunNotFound_RedirectsToStandardError()
+    private void AssertRedirectsToNoSelectionError(RedirectToRouteResult? result)
     {
-        // Arrange
-        const int runId = 505;
-        apiService
-            .Setup(service => service.GetCalculatorRun(runId))
-            .ReturnsAsync((CalculatorRunDto?)null);
-        var model = BuildModel(runId, "Any reason");
-        var controller = BuildController();
-
-        // Act
-        var result = await controller.IndexPost(runId, model) as RedirectToActionResult;
-
-        // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual("Index", result.ActionName);
-        Assert.AreEqual("StandardError", result.ControllerName);
+        Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        Assert.IsTrue(httpContext.Session.GetBooleanFlag(SessionConstants.NoSelectionError));
     }
 
     private ReasonForRejectionController BuildController()
@@ -156,26 +156,26 @@ public class ReasonForRejectionControllerTests
         };
     }
 
-    private static ReasonForRejectionFormModel BuildModel(int runId, string? reason)
+    private static ReasonForRejectionFormModel BuildModel(string? reason)
     {
         return new ReasonForRejectionFormModel
         {
-            RunId = runId,
+            RunId = RunId,
             Reason = reason
         };
     }
 
-    private static CalculatorRunDto BuildRun(int runId, string runName)
+    private static CalculatorRunDto BuildRun()
     {
         return new CalculatorRunDto
         {
-            RunId = runId,
-            RunName = runName,
+            RunId = RunId,
+            RunName = RunName,
             RunClassification = RunClassification.None,
             CalculationRunStatus = CalculationRunStatus.None,
             RelativeYear = new RelativeYear(RelativeYearValue),
             CreatedAt = DateTime.UtcNow,
-            CreatedBy = TestUserName,
+            CreatedBy = "Test User",
             BillingRunStatus = BillingRunStatus.None
         };
     }

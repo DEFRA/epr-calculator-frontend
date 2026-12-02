@@ -46,7 +46,8 @@ namespace EPR.Calculator.Frontend.UnitTests.Mocks
                 return true;
             }
 
-            value = Array.Empty<byte>();;
+            // Matches the real session, so GetString returns null for a missing key.
+            value = null!;
             return false;
         }
     }

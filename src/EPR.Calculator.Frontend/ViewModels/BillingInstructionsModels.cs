@@ -20,7 +20,7 @@ public record BillingInstructionsViewModel
     public required Dictionary<BillingStatus, int> StatusCounts { get; init; }
     public required int TotalRecords { get; set; }
 
-    public AcceptSuccessViewModel? AcceptSuccess { get; set; }
+    public BillingDecisionSuccessViewModel? DecisionSuccess { get; set; }
     public bool HasNoSelectionError { get; set; }
 }
 
@@ -42,19 +42,27 @@ public record BillingInstructionsIndexModel : BasePaginationModel
     public List<BillingInstruction> BillingInstructions { get; init; } = [];
 }
 
-public record AcceptSuccessViewModel
+public record BillingDecisionSuccessViewModel
 {
     private string FormattedCount => Count.ToString("N0", CultureInfo.GetCultureInfo("en-GB"));
     private string OrganisationNameFormatted => string.IsNullOrWhiteSpace(OrganisationName) ? string.Empty : OrganisationName + " ";
 
+    private string Decision => Status switch
+    {
+        BillingStatus.Accepted => "accepted",
+        BillingStatus.Rejected => "rejected",
+        _ => throw new InvalidOperationException($"{Status} is not a billing decision.")
+    };
+
+    public required BillingStatus Status { get; init; }
     public int Count { get; init; }
     public int? OrganisationId { get; init; }
     public string? OrganisationName { get; init; }
 
     public string GetHeading() => Count switch
     {
-        1 => $"{FormattedCount} billing instruction accepted",
-        _ => $"{FormattedCount} billing instructions accepted"
+        1 => $"{FormattedCount} billing instruction {Decision}",
+        _ => $"{FormattedCount} billing instructions {Decision}"
     };
 
     public string GetBody(int pendingCount) => (pendingCount, FormattedCount) switch
