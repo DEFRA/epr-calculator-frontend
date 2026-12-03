@@ -1,5 +1,6 @@
 using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Extensions;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.ViewModels;
 
@@ -87,7 +88,10 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
 
 
             ProducerIds = billingData.AllProducerIds,
-            OrganisationSelections = new OrganisationSelectionsViewModel { SelectAll = isSelectAll, SelectPage = isSelectAllPage }
+            OrganisationSelections = new OrganisationSelectionsViewModel { SelectAll = isSelectAll, SelectPage = isSelectAllPage },
+
+            BillingInstructionsDefinitionsDetails = GetBillingInstructionsDefinitionsDetails(),
+            BillingStatusDefinitionsDetails = GetBillingStatusDefinitionsDetails()
         };
     }
 
@@ -132,4 +136,25 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
 
         return BillingStatus.Noaction;
     }
+
+    private static DefinitionsDetailsViewModel GetBillingInstructionsDefinitionsDetails()
+        => new (
+            "What do the billing instructions mean?",
+            [
+                .. Enum
+                    .GetValues<BillingInstruction>()
+                    .Select(x => new DefinitionDetail(x.GetDisplayName(), x.GetDisplayDescription()))
+            ]
+        );
+
+    private static DefinitionsDetailsViewModel GetBillingStatusDefinitionsDetails()
+        => new(
+            "What do these statuses mean?",
+            [
+                .. Enum
+                    .GetValues<BillingStatus>()
+                    .Where(x => x != BillingStatus.Noaction)
+                    .Select(x => new DefinitionDetail(x.GetDisplayName(), x.GetDisplayDescription()))
+            ]
+        );
 }

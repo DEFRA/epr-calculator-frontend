@@ -19,6 +19,8 @@ public record BillingInstructionsViewModel
     public required IEnumerable<int>? ProducerIds { get; init; }
     public required Dictionary<BillingStatus, int> StatusCounts { get; init; }
     public required int TotalRecords { get; set; }
+    public required DefinitionsDetailsViewModel BillingInstructionsDefinitionsDetails { get; init; }
+    public required DefinitionsDetailsViewModel BillingStatusDefinitionsDetails { get; init; }
 }
 
 public record BillingInstructionsSelectModel : BillingInstructionsIndexModel

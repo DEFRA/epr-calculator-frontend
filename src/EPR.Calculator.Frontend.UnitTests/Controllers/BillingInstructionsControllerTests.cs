@@ -511,7 +511,9 @@ public class BillingInstructionsControllerTests
             SelectedRows = selectedRows ?? new List<Organisation>(),
             TablePaginationModel = new PaginationViewModel { Total = totalRecords },
             ProducerIds = producerIds,
-            TotalRecords = totalRecords
+            TotalRecords = totalRecords,
+            BillingInstructionsDefinitionsDetails = new DefinitionsDetailsViewModel("", []),
+            BillingStatusDefinitionsDetails = new DefinitionsDetailsViewModel("", []),
         };
     }
 

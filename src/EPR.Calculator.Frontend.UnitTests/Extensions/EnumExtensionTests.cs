@@ -25,7 +25,11 @@ namespace EPR.Calculator.Frontend.Tests.Extensions
             [Display(Name = "Display Name")]
             [Description("Description Name")]
             [EnumMember(Value = "Enum Member Value")]
-            WithAllAttributes
+            WithAllAttributes,
+
+            [Description("Description Name")]
+            [Display(Description = "Display Description")]
+            WithDescriptionAndDisplayDescription
         }
 
         [TestMethod]
@@ -113,6 +117,58 @@ namespace EPR.Calculator.Frontend.Tests.Extensions
             {
                 Assert.AreEqual(enumValue.ToString(), result);
             }
+        }
+
+        [TestMethod]
+        public void GetDisplayName_ShouldReturnDescription_WhenDisplayAttributeHasNoName()
+        {
+            // Arrange
+            var enumValue = TestEnum.WithDescriptionAndDisplayDescription;
+
+            // Act
+            var result = enumValue.GetDisplayName();
+
+            // Assert
+            Assert.AreEqual("Description Name", result);
+        }
+
+        [TestMethod]
+        public void GetDisplayDescription_ShouldReturnDisplayDescription_WhenDisplayAttributeHasDescription()
+        {
+            // Arrange
+            var enumValue = TestEnum.WithDescriptionAndDisplayDescription;
+
+            // Act
+            var result = enumValue.GetDisplayDescription();
+
+            // Assert
+            Assert.AreEqual("Display Description", result);
+        }
+
+        [TestMethod]
+        public void GetDisplayDescription_ShouldReturnEmptyString_WhenDisplayAttributeHasNoDescription()
+        {
+            // Arrange
+            var enumValue = TestEnum.WithDisplayName;
+
+            // Act
+            var result = enumValue.GetDisplayDescription();
+
+            // Assert
+            Assert.AreEqual(string.Empty, result);
+        }
+
+        [TestMethod]
+        public void GetDisplayDescription_ShouldReturnEmptyString_WhenNoDisplayAttributeIsPresent()
+        {
+            // Arrange
+            var enumValue = TestEnum.WithDescription;
+
+            // Act
+            var result = enumValue.GetDisplayDescription();
+
+            // Assert
+            Assert.AreEqual(string.Empty, result);
         }
     }
 }

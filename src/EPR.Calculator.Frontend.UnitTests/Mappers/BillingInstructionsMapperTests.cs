@@ -216,5 +216,61 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             Assert.AreEqual(BillingInstruction.Noaction, org.BillingInstruction);
             Assert.AreEqual(BillingStatus.Pending, org.Status);
         }
+
+        [TestMethod]
+        public void MapToViewModel_Maps_BillingInstructionsDefinitionsDetails_In_Order()
+        {
+            var billingData = new ProducerBillingInstructionsResponseDto
+            {
+                CalculatorRunId = 1,
+                RunName = "Test Run",
+                PageNumber = 1,
+                PageSize = 10,
+                TotalRecords = 0,
+                Records = new List<ProducerBillingInstructionsDto>()
+            };
+            var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
+
+            var result = _mapper.MapToViewModel(billingData, request, false, false);
+
+            Assert.AreEqual("What do the billing instructions mean?", result.BillingInstructionsDefinitionsDetails.Summary);
+            CollectionAssert.AreEqual(
+                new List<DefinitionDetail>
+                {
+                    new("No Action", "No new bill or change to an existing bill is proposed."),
+                    new("Initial", "A first bill for this organisation for the year is proposed."),
+                    new("Delta", "An additional bill for an increase in liability is proposed."),
+                    new("Rebill", "A new reduced bill to replace the previous bill is proposed."),
+                    new("Cancel", "Cancellation of the previous bill is proposed.")
+                },
+                result.BillingInstructionsDefinitionsDetails.Definitions.ToList());
+        }
+
+        [TestMethod]
+        public void MapToViewModel_Maps_BillingStatusDefinitionsDetails_In_Order_Excluding_Noaction()
+        {
+            var billingData = new ProducerBillingInstructionsResponseDto
+            {
+                CalculatorRunId = 1,
+                RunName = "Test Run",
+                PageNumber = 1,
+                PageSize = 10,
+                TotalRecords = 0,
+                Records = new List<ProducerBillingInstructionsDto>()
+            };
+            var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
+
+            var result = _mapper.MapToViewModel(billingData, request, false, false);
+
+            Assert.AreEqual("What do these statuses mean?", result.BillingStatusDefinitionsDetails.Summary);
+            CollectionAssert.AreEqual(
+                new List<DefinitionDetail>
+                {
+                    new("Accepted", "The proposed instruction has been accepted for this run."),
+                    new("Rejected", "The proposed instruction has been rejected for this run."),
+                    new("Pending", "The proposed instruction has not yet been accepted or rejected.")
+                },
+                result.BillingStatusDefinitionsDetails.Definitions.ToList());
+        }
     }
 }
