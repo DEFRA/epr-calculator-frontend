@@ -65,5 +65,17 @@ namespace EPR.Calculator.Frontend.Extensions
             // Fallback to the enum name
             return enumValue.ToString();
         }
+
+        /// <summary>
+        /// Retrieves the description from an enum value's Display attribute.
+        /// </summary>
+        /// <param name="enumValue">The enum value.</param>
+        /// <returns>The Display attribute's description, or an empty string if none is set.</returns>
+        public static string GetDisplayDescription(this Enum enumValue)
+        {
+            var memberInfo = enumValue.GetType().GetMember(enumValue.ToString()).FirstOrDefault();
+
+            return memberInfo?.GetCustomAttribute<DisplayAttribute>()?.GetDescription() ?? string.Empty;
+        }
     }
 }
