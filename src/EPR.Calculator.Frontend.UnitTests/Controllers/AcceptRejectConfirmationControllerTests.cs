@@ -227,10 +227,10 @@ public class AcceptRejectConfirmationControllerTests
         RecordSuccessFor(RunId);
 
         // Act
-        var result = BuildController().Done(RunId) as RedirectToRouteResult;
+        var result = BuildController().Done(RunId)as RedirectToActionResult;
 
         // Assert
-        AssertRedirectsToBillingInstructions(result);
+        AssertRedirectsToDesignatedRunWithBillingFileController(result);
         Assert.IsFalse(httpContext.Session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
     }
 
@@ -274,6 +274,14 @@ public class AcceptRejectConfirmationControllerTests
     {
         Assert.IsNotNull(result);
         Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+    }
+
+    private static void AssertRedirectsToDesignatedRunWithBillingFileController(RedirectToActionResult? result)
+    {
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ActionNames.Index, result.ActionName);
+        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.ControllerName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
     }
 

@@ -82,7 +82,7 @@ public class AcceptRejectConfirmationController(
     public IActionResult Done(int runId)
     {
         HttpContext.Session.RemoveKeyIfExists(SessionConstants.BillingDecisionSuccess);
-        return RedirectToBillingInstructions(runId);
+        return RedirectToAction(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId });
     }
 
     private RedirectToActionResult RedirectToReasonForRejection(int runId) =>
