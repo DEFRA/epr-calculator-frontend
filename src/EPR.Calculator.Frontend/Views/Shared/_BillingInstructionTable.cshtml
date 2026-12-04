@@ -63,7 +63,7 @@
                             }
                         }
                     <strong class="govuk-tag @GetInstructionClass(org.BillingInstruction)">
-                        @org.BillingInstruction?.GetDisplayName()
+                        @Html.SentenceCase(org.BillingInstruction?.GetDisplayName())
                     </strong>
                 </td>
                 <td class="govuk-table__cell vertical-middle">
@@ -96,7 +96,7 @@
                         }
 
                         <strong class="govuk-tag @GetStatusClass(org.Status)">
-                            @org.Status?.GetDisplayName()
+                            @Html.SentenceCase(org.Status?.GetDisplayName())
                         </strong>
                     }
                     else

@@ -1,5 +1,6 @@
 @using EPR.Calculator.Frontend.Enums
 @using EPR.Calculator.Frontend.Extensions
+@using EPR.Calculator.Frontend.Helpers
 @model BillingInstructionsViewModel
 
 @{
@@ -81,7 +82,7 @@
                                     <div class="govuk-checkboxes__item">
                                         <input class="govuk-checkboxes__input" type="checkbox" id="billingInstructions@(item)" name="@nameof(BillingInstructionsIndexModel.BillingInstructions)" value="@item" @(isChecked ? "checked" : "") data-submit-on-change />
                                         <label class="govuk-label govuk-checkboxes__label" for="billingInstructions@(item)">
-                                            @item.GetDisplayName() (@count.ToString("N0"))
+                                            @Html.SentenceCase(item.GetDisplayName()) (@count.ToString("N0"))
                                         </label>
                                     </div>
                                 }
@@ -104,7 +105,7 @@
                                     <div class="govuk-checkboxes__item">
                                         <input class="govuk-checkboxes__input" type="checkbox" id="billingStatuses@(item)" name="@nameof(BillingInstructionsIndexModel.BillingStatuses)" value="@item" @(isChecked ? "checked" : "") data-submit-on-change />
                                         <label class="govuk-label govuk-checkboxes__label" for="billingStatuses@(item)">
-                                            @item.GetDisplayName() (@count.ToString("N0"))
+                                            @Html.SentenceCase(item.GetDisplayName()) (@count.ToString("N0"))
                                         </label>
                                     </div>
                                 }
