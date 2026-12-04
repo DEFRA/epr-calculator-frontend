@@ -1,6 +1,8 @@
 ﻿using EPR.Calculator.Frontend.Helpers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Moq;
 
 namespace EPR.Calculator.Frontend.Tests.Helpers
 {
@@ -48,6 +50,22 @@ namespace EPR.Calculator.Frontend.Tests.Helpers
 
             // Assert
             Assert.IsFalse(result);
+        }
+
+        [DataTestMethod]
+        [DataRow("No Action", "No action")]
+        [DataRow("Delta", "Delta")]
+        [DataRow(null, null)]
+        public void SentenceCase_CapitalisesOnlyTheFirstLetter(string? text, string? expected)
+        {
+            // Arrange
+            var html = Mock.Of<IHtmlHelper>();
+
+            // Act
+            var result = html.SentenceCase(text);
+
+            // Assert
+            Assert.AreEqual(expected, result);
         }
     }
 }

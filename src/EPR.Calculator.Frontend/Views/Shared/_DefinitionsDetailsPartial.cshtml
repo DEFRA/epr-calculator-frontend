@@ -1,3 +1,4 @@
+@using EPR.Calculator.Frontend.Helpers
 @model DefinitionsDetailsViewModel
 
 <details class="govuk-details govuk-!-margin-top-4">
@@ -9,7 +10,7 @@
             @foreach (var definition in Model.Definitions)
             {
                 <div class="govuk-summary-list__row">
-                    <dt class="govuk-summary-list__key govuk-!-width-one-quarter govuk-!-padding-top-0 govuk-!-padding-bottom-2">@definition.Name</dt>
+                    <dt class="govuk-summary-list__key govuk-!-width-one-quarter govuk-!-padding-top-0 govuk-!-padding-bottom-2">@Html.SentenceCase(definition.Name)</dt>
                     <dd class="govuk-summary-list__value govuk-!-padding-top-0 govuk-!-padding-bottom-2">@definition.Description</dd>
                 </div>
             }
