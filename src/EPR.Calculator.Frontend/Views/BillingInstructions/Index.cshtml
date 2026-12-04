@@ -154,32 +154,6 @@
                         </div>
                     </div>
                 }
-
-                @using (Html.BeginForm(ActionNames.SelectAllPage, null, FormMethod.Post))
-                {
-                    <div class="govuk-form-group govuk-!-margin-bottom-0">
-                        <div class="govuk-checkboxes govuk-checkboxes--small">
-                            <div class="govuk-checkboxes__item">
-                                @Html.CheckBoxFor(m => m.OrganisationSelections.SelectPage, new { name = "SelectPage", @class = "govuk-checkboxes__input", data_submit_on_change = true })
-                                <label class="govuk-label govuk-checkboxes__label" for="OrganisationSelections_SelectPage">
-                                    Select all in page
-                                </label>
-                                @foreach (var status in Model.BillingStatuses)
-                                {
-                                    <input type="hidden" name="@nameof(BillingInstructionsSelectModel.BillingStatuses)" value="@status" />
-                                }
-                                @foreach (BillingInstruction billingInstruction in Model.BillingInstructions)
-                                {
-                                    <input type="hidden" name="@nameof(BillingInstructionsSelectModel.BillingInstructions)" value="@billingInstruction" />
-                                }
-                                <input type="hidden" name="@nameof(BillingInstructionsSelectModel.OrganisationId)" value="@Model.OrganisationId" />
-                                <input type="hidden" name="@nameof(BillingInstructionsSelectModel.PageSize)" value="@Model.TablePaginationModel.PageSize" />
-                                <input type="hidden" name="@nameof(BillingInstructionsSelectModel.Page)" value="@Model.TablePaginationModel.Page" />
-                                <input type="hidden" name="@nameof(BillingInstructionsSelectModel.RunId)" value="@Model.RunId" />
-                            </div>
-                        </div>
-                    </div>
-                }
             </div>
 
             <form asp-action="ClearSelection" asp-controller="BillingInstructions" method="post" data-check-has-producer-ids>

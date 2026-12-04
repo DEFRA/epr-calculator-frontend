@@ -88,7 +88,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             };
             var request = new BillingInstructionsIndexModel { Page = 2, PageSize = 10 };
 
-            var result = _mapper.MapToViewModel(billingData, request, true, false);
+            var result = _mapper.MapToViewModel(billingData, request, true);
 
             Assert.IsNotNull(result);
             Assert.AreEqual(123, result.RunId);
@@ -137,7 +137,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             };
             var request = new BillingInstructionsIndexModel { Page = 2, PageSize = 10, OrganisationId = 1 };
 
-            var result = _mapper.MapToViewModel(billingData, request, true, false);
+            var result = _mapper.MapToViewModel(billingData, request, true);
 
             Assert.IsNotNull(result);
             Assert.AreEqual(123, result.RunId);
@@ -175,7 +175,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             };
             var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
 
-            var result = _mapper.MapToViewModel(billingData, request, false, false);
+            var result = _mapper.MapToViewModel(billingData, request, false);
 
             Assert.IsNotNull(result);
             Assert.AreEqual(0, ((List<Organisation>)result.TablePaginationModel.Records).Count);
@@ -204,7 +204,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             };
             var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
 
-            var result = _mapper.MapToViewModel(billingData, request, false, true);
+            var result = _mapper.MapToViewModel(billingData, request, false);
 
             Assert.IsNotNull(result);
             Assert.AreEqual(string.Empty, result.RunName);
@@ -231,7 +231,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             };
             var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
 
-            var result = _mapper.MapToViewModel(billingData, request, false, false);
+            var result = _mapper.MapToViewModel(billingData, request, false);
 
             Assert.AreEqual("What do the billing instructions mean?", result.BillingInstructionsDefinitionsDetails.Summary);
             CollectionAssert.AreEqual(
@@ -260,7 +260,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             };
             var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
 
-            var result = _mapper.MapToViewModel(billingData, request, false, false);
+            var result = _mapper.MapToViewModel(billingData, request, false);
 
             Assert.AreEqual("What do these statuses mean?", result.BillingStatusDefinitionsDetails.Summary);
             CollectionAssert.AreEqual(
@@ -280,7 +280,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             var billingData = new ProducerBillingInstructionsResponseDto();
             var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
 
-            var result = _mapper.MapToViewModel(billingData, request, false, false);
+            var result = _mapper.MapToViewModel(billingData, request, false);
 
             CollectionAssert.AreEqual(
                 new List<BillingInstruction>
@@ -315,7 +315,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             };
             var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
 
-            var result = _mapper.MapToViewModel(billingData, request, false, false);
+            var result = _mapper.MapToViewModel(billingData, request, false);
 
             CollectionAssert.AreEquivalent(
                 new Dictionary<BillingStatus, int>

@@ -15,13 +15,11 @@ public interface IBillingInstructionsMapper
     /// <param name="billingData">The billing data response DTO.</param>
     /// <param name="request">The pagination request view model.</param>
     /// <param name="isSelectAll">IsSelectAll.</param>
-    /// <param name="isSelectAllPage">IsSelectAllPage.</param>
     /// <returns>A populated <see cref="BillingInstructionsViewModel" />.</returns>
     BillingInstructionsViewModel MapToViewModel(
         ProducerBillingInstructionsResponseDto? billingData,
         BillingInstructionsIndexModel request,
-        bool isSelectAll,
-        bool isSelectAllPage);
+        bool isSelectAll);
 }
 
 public class BillingInstructionsMapper : IBillingInstructionsMapper
@@ -29,8 +27,7 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
     public BillingInstructionsViewModel MapToViewModel(
         ProducerBillingInstructionsResponseDto? billingData,
         BillingInstructionsIndexModel request,
-        bool isSelectAll,
-        bool isSelectAllPage)
+        bool isSelectAll)
     {
         var organisations = billingData?.Records.Select(x => new Organisation
         {
@@ -89,7 +86,7 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
 
 
             ProducerIds = billingData.AllProducerIds,
-            OrganisationSelections = new OrganisationSelectionsViewModel { SelectAll = isSelectAll, SelectPage = isSelectAllPage },
+            OrganisationSelections = new OrganisationSelectionsViewModel { SelectAll = isSelectAll },
 
             BillingInstructionOptions = EnumExtension.GetValuesInDisplayOrder<BillingInstruction>(),
             BillingStatusOptions = EnumExtension.GetValuesInDisplayOrder<BillingStatus>(),

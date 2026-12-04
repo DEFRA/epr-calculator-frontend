@@ -32,19 +32,12 @@ public class BillingInstructionsController(
             throw new ArgumentOutOfRangeException(nameof(runId), "RunId must be greater than zero.");
 
         var isSelectAll = HttpContext.Session.GetBooleanFlag(SessionConstants.IsSelectAll);
-        var isSelectAllPage = false;
-        if (HttpContext.Session.Keys.Contains(SessionConstants.IsRedirected))
-        {
-            isSelectAllPage = HttpContext.Session.GetBooleanFlag(SessionConstants.IsSelectAllPage);
-            HttpContext.Session.Remove(SessionConstants.IsRedirected);
-        }
 
         var producerBillingInstructionsResponseDto = await GetBillingData(runId, request);
         var billingInstructionsViewModel = mapper.MapToViewModel(
             producerBillingInstructionsResponseDto,
             request,
-            isSelectAll,
-            isSelectAllPage);
+            isSelectAll);
 
         if (isSelectAll &&
             billingInstructionsViewModel.ProducerIds != null &&
@@ -52,15 +45,6 @@ public class BillingInstructionsController(
             ARJourneySessionHelper.AddToSession(HttpContext.Session, billingInstructionsViewModel.ProducerIds);
 
         var existingSelectedIds = ARJourneySessionHelper.GetFromSession(HttpContext.Session);
-
-        if (!isSelectAll &&
-            producerBillingInstructionsResponseDto?.Records.Count > 0 &&
-            producerBillingInstructionsResponseDto.Records.TrueForAll(t => existingSelectedIds.Contains(t.ProducerId)) &&
-            billingInstructionsViewModel.TotalRecords > 0)
-        {
-            billingInstructionsViewModel.OrganisationSelections.SelectPage = true;
-            HttpContext.Session.SetString(SessionConstants.IsSelectAllPage, "true");
-        }
 
         var selectedRowsOnPage = billingInstructionsViewModel.SelectedRows
             .Where(t => existingSelectedIds.Contains(t.OrganisationId))
@@ -137,41 +121,6 @@ public class BillingInstructionsController(
             HttpContext.Session.SetString(SessionConstants.IsSelectAll, "false");
         }
 
-        return RedirectToRoute(RouteNames.BillingInstructionsIndex, model);
-    }
-
-    [HttpPost]
-    public async Task<IActionResult> SelectAllPage(BillingInstructionsSelectModel model)
-    {
-        // Sets the SelectAllPage flag to either true or false based on the model's selection state.
-        HttpContext.Session.SetString(SessionConstants.IsSelectAllPage, model.OrganisationSelections.SelectPage.ToString());
-
-        // Makes an api request to get the instructions for the current calculation run.
-        var producerBillingInstructionsResponseDto = await GetBillingData(model.RunId, model);
-
-        var selectableRecords = producerBillingInstructionsResponseDto?.Records
-            .Where(t => t.SuggestedBillingInstruction != BillingInstructionConstants.NoSuggestedBillingInstructionPlaceholder)
-            .ToList();
-        var producerIdsFromResponse = selectableRecords?.Select(t => t.ProducerId).ToList();
-
-        if (producerIdsFromResponse != null)
-        {
-            if (model.OrganisationSelections.SelectPage)
-            {
-                // If the SelectPage is true, add the producer IDs to the session.
-                ARJourneySessionHelper.AddToSession(HttpContext.Session, producerIdsFromResponse);
-                ARJourneySessionHelper.AddNamesToSession(
-                    HttpContext.Session,
-                    selectableRecords!.Select(t => KeyValuePair.Create(t.ProducerId, t.ProducerName ?? string.Empty)));
-            }
-            else
-            {
-                // If the SelectPage is false, remove the producer IDs from the session.
-                ARJourneySessionHelper.ClearAllFromSession(HttpContext.Session);
-            }
-        }
-
-        HttpContext.Session.SetString(SessionConstants.IsRedirected, "true");
         return RedirectToRoute(RouteNames.BillingInstructionsIndex, model);
     }
 
