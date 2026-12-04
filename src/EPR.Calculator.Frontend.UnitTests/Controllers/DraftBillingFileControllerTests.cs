@@ -6,6 +6,9 @@ using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Identity.Client;
+using Microsoft.Identity.Web;
 using Moq;
 using Newtonsoft.Json;
 
@@ -23,7 +26,7 @@ public class DraftBillingFileControllerTests
     public void TestInitialize()
     {
         apiService = new Mock<IEprCalculatorApiService>();
-        controller = new DraftBillingFileController(apiService.Object);
+        controller = new DraftBillingFileController(apiService.Object, NullLogger<DraftBillingFileController>.Instance);
 
         SetupRun(BuildRun());
         SetupDecisions(BuildDecisions());
@@ -187,7 +190,7 @@ public class DraftBillingFileControllerTests
     public async Task Generate_StartsGeneratingTheDraftAndShowsTheGeneratingPage()
     {
         // Act
-        var result = await controller.Generate(RunId) as RedirectToRouteResult;
+        var result = await controller.Generate(RunId, new DraftBillingFileJourneyModel()) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -203,7 +206,7 @@ public class DraftBillingFileControllerTests
         SetupRun(BuildRunWithOutOfDateDraft());
 
         // Act
-        var result = await controller.Generate(RunId) as RedirectToRouteResult;
+        var result = await controller.Generate(RunId, new DraftBillingFileJourneyModel()) as RedirectToRouteResult;
 
         // Assert
         Assert.AreEqual(RouteNames.DraftBillingFileUpdating, result?.RouteName);
@@ -217,7 +220,7 @@ public class DraftBillingFileControllerTests
         SetupDecisions(BuildDecisions(pending: 1));
 
         // Act
-        var result = await controller.Generate(RunId) as RedirectToRouteResult;
+        var result = await controller.Generate(RunId, new DraftBillingFileJourneyModel()) as RedirectToRouteResult;
 
         // Assert
         Assert.AreEqual(RouteNames.BillingInstructionsIndex, result?.RouteName);
@@ -225,15 +228,68 @@ public class DraftBillingFileControllerTests
     }
 
     [TestMethod]
-    public async Task Generate_WhenTheApiFails_Throws()
+    public async Task Generate_WhenTheRequestFails_ShowsTheErrorPageAndKeepsTheJourney()
     {
         // Arrange
         apiService
             .Setup(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default))
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        var journey = new DraftBillingFileJourneyModel { OrganisationId = 900007, Page = 3, PageSize = 25, FromCalculationDetails = true };
+
+        // Act
+        var result = await controller.Generate(RunId, journey) as RedirectToRouteResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(RouteNames.DraftBillingFileError, result.RouteName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        Assert.AreEqual(900007, result.RouteValues[nameof(journey.OrganisationId)]);
+        Assert.AreEqual(3, result.RouteValues["page"]);
+        Assert.AreEqual(25, result.RouteValues["pageSize"]);
+        Assert.AreEqual(true, result.RouteValues[nameof(journey.FromCalculationDetails)]);
+    }
+
+    [TestMethod]
+    public async Task Generate_WhenTheApiCannotBeReached_ShowsTheErrorPage()
+    {
+        // Arrange
+        apiService.Setup(s => s.GetCalculatorRun(RunId)).ThrowsAsync(new HttpRequestException());
+
+        // Act
+        var result = await controller.Generate(RunId, new DraftBillingFileJourneyModel()) as RedirectToRouteResult;
+
+        // Assert
+        Assert.AreEqual(RouteNames.DraftBillingFileError, result?.RouteName);
+    }
+
+    [TestMethod]
+    public async Task Generate_WhenTheUserNeedsToSignInAgain_LeavesItToTheSignInHandling()
+    {
+        // Arrange
+        apiService
+            .Setup(s => s.GetCalculatorRun(RunId))
+            .ThrowsAsync(new MicrosoftIdentityWebChallengeUserException(new MsalUiRequiredException("code", "message"), []));
 
         // Act & Assert
-        await Assert.ThrowsExceptionAsync<HttpRequestException>(() => controller.Generate(RunId));
+        await Assert.ThrowsExceptionAsync<MicrosoftIdentityWebChallengeUserException>(() => controller.Generate(RunId, new DraftBillingFileJourneyModel()));
+    }
+
+    [TestMethod]
+    public void Error_KeepsTheJourneyWithoutCallingTheApi()
+    {
+        // Arrange
+        apiService.Invocations.Clear();
+        var journey = new DraftBillingFileJourneyModel { Page = 3 };
+
+        // Act
+        var result = controller.Error(RunId, journey) as ViewResult;
+
+        // Assert
+        var model = result?.Model as DraftBillingFileErrorViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(RunId, model.RunId);
+        Assert.AreSame(journey, model.Journey);
+        apiService.VerifyNoOtherCalls();
     }
 
     [TestMethod]

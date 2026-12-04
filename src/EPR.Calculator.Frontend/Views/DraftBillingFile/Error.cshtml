@@ -1,0 +1,26 @@
+@model DraftBillingFileErrorViewModel
+
+@{
+    ViewData["Title"] = "Sorry, there is a problem with the service";
+}
+
+<vc:user-nav show-back-link="false"/>
+
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">Sorry, there is a problem with the service</h1>
+        <p class="govuk-body">The draft billing file was not generated. Your saved billing decisions have not changed.</p>
+        <p class="govuk-body">Try again later. If the problem continues, contact the service team.</p>
+
+        <form method="post" action="@Url.RouteUrl(RouteNames.DraftBillingFileGenerate, Model.Journey.GetRouteValues(Model.RunId))" novalidate>
+            @Html.AntiForgeryToken()
+            <button type="submit" class="govuk-button" data-module="govuk-button" data-prevent-double-click="true">
+                Try generating the file again
+            </button>
+        </form>
+
+        <p class="govuk-body">
+            <a href="@Url.RouteUrl(RouteNames.BillingInstructionsIndex, Model.Journey.GetBillingInstructionsRouteValues(Model.RunId))" class="govuk-link govuk-link--no-visited-state">Return to billing instructions</a>
+        </p>
+    </div>
+</div>

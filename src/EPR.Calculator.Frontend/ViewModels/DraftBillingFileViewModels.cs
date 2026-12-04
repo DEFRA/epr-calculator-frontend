@@ -33,6 +33,17 @@ public record DraftBillingFileJourneyModel : BillingInstructionsIndexModel
         ["page"] = Page,
         ["pageSize"] = PageSize
     };
+
+    public RouteValueDictionary GetRouteValues(int runId) => new(GetBillingInstructionsRouteValues(runId))
+    {
+        [nameof(FromCalculationDetails)] = FromCalculationDetails
+    };
+}
+
+public record DraftBillingFileErrorViewModel
+{
+    public required int RunId { get; init; }
+    public required DraftBillingFileJourneyModel Journey { get; init; }
 }
 
 public record CheckBillingDecisionsViewModel
