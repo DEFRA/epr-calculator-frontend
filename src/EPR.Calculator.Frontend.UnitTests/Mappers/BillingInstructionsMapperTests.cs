@@ -266,12 +266,41 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             CollectionAssert.AreEqual(
                 new List<DefinitionDetail>
                 {
-                    new("No Status", "The proposed instruction cannot be accepted or rejected."),
                     new("Accepted", "The proposed instruction has been accepted for this run."),
                     new("Rejected", "The proposed instruction has been rejected for this run."),
-                    new("Pending", "The proposed instruction has not yet been accepted or rejected.")
+                    new("Pending", "The proposed instruction has not yet been accepted or rejected."),
+                    new("No Status", "The proposed instruction cannot be accepted or rejected.")
                 },
                 result.BillingStatusDefinitionsDetails.Definitions.ToList());
+        }
+
+        [TestMethod]
+        public void MapToViewModel_Maps_FilterOptions_In_Display_Order()
+        {
+            var billingData = new ProducerBillingInstructionsResponseDto();
+            var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
+
+            var result = _mapper.MapToViewModel(billingData, request, false, false);
+
+            CollectionAssert.AreEqual(
+                new List<BillingInstruction>
+                {
+                    BillingInstruction.Noaction,
+                    BillingInstruction.Initial,
+                    BillingInstruction.Delta,
+                    BillingInstruction.Rebill,
+                    BillingInstruction.Cancel
+                },
+                result.BillingInstructionOptions);
+            CollectionAssert.AreEqual(
+                new List<BillingStatus>
+                {
+                    BillingStatus.Accepted,
+                    BillingStatus.Rejected,
+                    BillingStatus.Pending,
+                    BillingStatus.Noaction
+                },
+                result.BillingStatusOptions);
         }
 
         [TestMethod]

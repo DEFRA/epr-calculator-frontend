@@ -170,5 +170,37 @@ namespace EPR.Calculator.Frontend.Tests.Extensions
             // Assert
             Assert.AreEqual(string.Empty, result);
         }
+
+        private enum OrderedTestEnum
+        {
+            WithoutOrderFirst,
+
+            [Display(Order = 2)]
+            SecondInDisplay,
+
+            [Display(Description = "Display attribute without an Order")]
+            WithoutOrderSecond,
+
+            [Display(Order = 1)]
+            FirstInDisplay
+        }
+
+        [TestMethod]
+        public void GetValuesInDisplayOrder_ShouldOrderByDisplayOrder_ThenValuesWithoutOrderInDeclaredOrder()
+        {
+            // Act
+            var result = EnumExtension.GetValuesInDisplayOrder<OrderedTestEnum>();
+
+            // Assert
+            CollectionAssert.AreEqual(
+                new List<OrderedTestEnum>
+                {
+                    OrderedTestEnum.FirstInDisplay,
+                    OrderedTestEnum.SecondInDisplay,
+                    OrderedTestEnum.WithoutOrderFirst,
+                    OrderedTestEnum.WithoutOrderSecond
+                },
+                result);
+        }
     }
 }

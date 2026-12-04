@@ -25,6 +25,8 @@ public record BillingInstructionsViewModel
     public bool HasEmptySearchError { get; set; }
     public string? InvalidOrganisationId { get; set; }
     public bool IsDraftBillingFileUpToDate { get; set; }
+    public required List<BillingInstruction> BillingInstructionOptions { get; init; }
+    public required List<BillingStatus> BillingStatusOptions { get; init; }
     public required DefinitionsDetailsViewModel BillingInstructionsDefinitionsDetails { get; init; }
     public required DefinitionsDetailsViewModel BillingStatusDefinitionsDetails { get; init; }
 }

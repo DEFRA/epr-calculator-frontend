@@ -777,6 +777,8 @@ public class BillingInstructionsControllerTests
             TablePaginationModel = new PaginationViewModel { Total = totalRecords },
             ProducerIds = producerIds,
             TotalRecords = totalRecords,
+            BillingInstructionOptions = [],
+            BillingStatusOptions = [],
             BillingInstructionsDefinitionsDetails = new DefinitionsDetailsViewModel("", []),
             BillingStatusDefinitionsDetails = new DefinitionsDetailsViewModel("", []),
         };
