@@ -43,7 +43,7 @@
             </div>
         </dl>
 
-        <p class="govuk-body">Their billing instructions will be marked as rejected and will not be included in the draft billing file.</p>
+        <p class="govuk-body">Their billing instructions will be marked as rejected in the draft billing file and will not be sent to the Financial Services Supplier (FSS).</p>
 
         @using (Html.BeginForm(ActionNames.Submit, ControllerNames.AcceptRejectConfirmationController, new { runId = Model.RunId }, FormMethod.Post))
         {
