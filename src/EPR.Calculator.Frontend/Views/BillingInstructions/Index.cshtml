@@ -1,5 +1,6 @@
 @using EPR.Calculator.Frontend.Enums
 @using EPR.Calculator.Frontend.Extensions
+@using EPR.Calculator.Frontend.Helpers
 @model BillingInstructionsViewModel
 
 @{
@@ -74,19 +75,20 @@
                             </legend>
 
                             <div class="filter-grid govuk-checkboxes govuk-checkboxes">
-                                @foreach (var item in Enum.GetValues<BillingInstruction>())
+                                @foreach (var item in Model.BillingInstructionOptions)
                                 {
                                     var isChecked = Model.BillingInstructions.Contains(item);
                                     Model.InstructionCounts.TryGetValue(item, out var count);
                                     <div class="govuk-checkboxes__item">
                                         <input class="govuk-checkboxes__input" type="checkbox" id="billingInstructions@(item)" name="@nameof(BillingInstructionsIndexModel.BillingInstructions)" value="@item" @(isChecked ? "checked" : "") data-submit-on-change />
                                         <label class="govuk-label govuk-checkboxes__label" for="billingInstructions@(item)">
-                                            @item.GetDisplayName() (@count.ToString("N0"))
+                                            @Html.SentenceCase(item.GetDisplayName()) (@count.ToString("N0"))
                                         </label>
                                     </div>
                                 }
                             </div>
                         </fieldset>
+                        <partial name="_DefinitionsDetailsPartial" model="Model.BillingInstructionsDefinitionsDetails"/>
                     </div>
 
                     <div class="govuk-form-group govuk-!-margin-bottom-0">
@@ -96,19 +98,20 @@
                             </legend>
 
                             <div class="filter-grid govuk-checkboxes govuk-checkboxes">
-                                @foreach (var item in Enum.GetValues<BillingStatus>().Where(x => x != BillingStatus.Noaction) )
+                                @foreach (var item in Model.BillingStatusOptions)
                                 {
                                     bool isChecked = Model.BillingStatuses.Contains(item);
                                     Model.StatusCounts.TryGetValue(item, out var count);
                                     <div class="govuk-checkboxes__item">
                                         <input class="govuk-checkboxes__input" type="checkbox" id="billingStatuses@(item)" name="@nameof(BillingInstructionsIndexModel.BillingStatuses)" value="@item" @(isChecked ? "checked" : "") data-submit-on-change />
                                         <label class="govuk-label govuk-checkboxes__label" for="billingStatuses@(item)">
-                                            @item.GetDisplayName() (@count.ToString("N0"))
+                                            @Html.SentenceCase(item.GetDisplayName()) (@count.ToString("N0"))
                                         </label>
                                     </div>
                                 }
                             </div>
                         </fieldset>
+                        <partial name="_DefinitionsDetailsPartial" model="Model.BillingStatusDefinitionsDetails"/>
                     </div>
 
                     @if (hasFilters)
@@ -133,33 +136,7 @@
                             <div class="govuk-checkboxes__item">
                                 @Html.CheckBoxFor(m => m.OrganisationSelections.SelectAll, new { name = "SelectAll", @class = "govuk-checkboxes__input", data_submit_on_change = true })
                                 <label class="govuk-label govuk-checkboxes__label select-all-label" for="OrganisationSelections_SelectAll">
-                                    Select all @((Model.ProducerIds?.Count() ?? 0).ToString("N0")) organisations
-                                </label>
-                                @foreach (var status in Model.BillingStatuses)
-                                {
-                                    <input type="hidden" name="@nameof(BillingInstructionsSelectModel.BillingStatuses)" value="@status" />
-                                }
-                                @foreach (BillingInstruction billingInstruction in Model.BillingInstructions)
-                                {
-                                    <input type="hidden" name="@nameof(BillingInstructionsSelectModel.BillingInstructions)" value="@billingInstruction" />
-                                }
-                                <input type="hidden" name="@nameof(BillingInstructionsSelectModel.OrganisationId)" value="@Model.OrganisationId" />
-                                <input type="hidden" name="@nameof(BillingInstructionsSelectModel.PageSize)" value="@Model.TablePaginationModel.PageSize" />
-                                <input type="hidden" name="@nameof(BillingInstructionsSelectModel.Page)" value="@Model.TablePaginationModel.Page" />
-                                <input type="hidden" name="@nameof(BillingInstructionsSelectModel.RunId)" value="@Model.RunId" />
-                            </div>
-                        </div>
-                    </div>
-                }
-    
-                @using (Html.BeginForm(ActionNames.SelectAllPage, null, FormMethod.Post))
-                {
-                    <div class="govuk-form-group govuk-!-margin-bottom-0">
-                        <div class="govuk-checkboxes govuk-checkboxes--small">
-                            <div class="govuk-checkboxes__item">
-                                @Html.CheckBoxFor(m => m.OrganisationSelections.SelectPage, new { name = "SelectPage", @class = "govuk-checkboxes__input", data_submit_on_change = true })
-                                <label class="govuk-label govuk-checkboxes__label" for="OrganisationSelections_SelectPage">
-                                    Select all in page
+                                    Select all @((Model.ProducerIds?.Count() ?? 0).ToString("N0")) actionable instructions
                                 </label>
                                 @foreach (var status in Model.BillingStatuses)
                                 {
@@ -178,7 +155,7 @@
                     </div>
                 }
             </div>
-    
+
             <form asp-action="ClearSelection" asp-controller="BillingInstructions" method="post" data-check-has-producer-ids>
                 <button type="submit" class="govuk-button govuk-button--secondary govuk-!-margin-bottom-0" data-module="govuk-button" id="clear-selection-btn">
                     Clear selection

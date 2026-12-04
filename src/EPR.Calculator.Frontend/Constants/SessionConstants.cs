@@ -16,12 +16,8 @@
 
         public const string IsSelectAll = "IsSelectAll";
 
-        public const string IsSelectAllPage = "IsSelectAllPage";
-
         public const string ProducerIds = "ProducerIds";
 
         public const string ProducerNames = "ProducerNames";
-
-        public const string IsRedirected = "IsRedirected";
     }
 }

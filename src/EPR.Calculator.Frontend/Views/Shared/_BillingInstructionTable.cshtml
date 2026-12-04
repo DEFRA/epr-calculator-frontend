@@ -24,21 +24,23 @@
         {
             <tr class="govuk-table__row">
                 <td class="govuk-table__cell vertical-middle billing-select-cell">
-                    <div class="govuk-checkboxes govuk-checkboxes--small">
-                        <div class="govuk-checkboxes__item">
-                            <input class="govuk-checkboxes__input record-checkbox" type="checkbox"
-                                   id="select-@org.Id"
-                                   name="SelectedIds"
-                                   value="@org.Id"
-                                   data-organisation-id="@org.OrganisationId"
-                                   data-organisation-name="@org.OrganisationName"
-                                   @(org.IsSelected ? "checked" : null)
-                                   @(org.BillingInstruction == BillingInstruction.Noaction ? "disabled" : null) />
-                            <label class="govuk-label govuk-checkboxes__label" for="select-@org.Id">
-                                <span class="govuk-visually-hidden">Select @org.OrganisationName</span>
-                            </label>
+                    @if (org.Status != BillingStatus.Noaction)
+                    {
+                        <div class="govuk-checkboxes govuk-checkboxes--small">
+                            <div class="govuk-checkboxes__item">
+                                <input class="govuk-checkboxes__input record-checkbox" type="checkbox"
+                                       id="select-@org.Id"
+                                       name="SelectedIds"
+                                       value="@org.Id"
+                                       data-organisation-id="@org.OrganisationId"
+                                       data-organisation-name="@org.OrganisationName"
+                                       @(org.IsSelected ? "checked" : null) />
+                                <label class="govuk-label govuk-checkboxes__label" for="select-@org.Id">
+                                    <span class="govuk-visually-hidden">Select @org.OrganisationName</span>
+                                </label>
+                            </div>
                         </div>
-                    </div>
+                    }
                 </td>
 
                 <td class="govuk-table__cell vertical-middle">@org.OrganisationName</td>
@@ -63,7 +65,7 @@
                             }
                         }
                     <strong class="govuk-tag @GetInstructionClass(org.BillingInstruction)">
-                        @org.BillingInstruction?.GetDisplayName()
+                        @Html.SentenceCase(org.BillingInstruction?.GetDisplayName())
                     </strong>
                 </td>
                 <td class="govuk-table__cell vertical-middle">
@@ -75,34 +77,27 @@
 
 
                 <td class="govuk-table__cell vertical-middle">
-                    @if (org.BillingInstruction != BillingInstruction.Noaction)
-                    {
-                        @functions {
-                            public string GetStatusClass(EPR.Calculator.Frontend.Enums.BillingStatus? status)
+                    @functions {
+                        public string GetStatusClass(EPR.Calculator.Frontend.Enums.BillingStatus? status)
+                        {
+                            switch (status)
                             {
-                                switch (status)
-                                {
-                                    case EPR.Calculator.Frontend.Enums.BillingStatus.Pending:
-                                        return "govuk-tag--yellow grey";
-                                    case EPR.Calculator.Frontend.Enums.BillingStatus.Accepted:
-                                        return "govuk-tag--green";
-                                    case EPR.Calculator.Frontend.Enums.BillingStatus.Rejected:
-                                        return "govuk-tag--red";
-                                    case EPR.Calculator.Frontend.Enums.BillingStatus.Noaction:
-                                    default:
-                                        return "govuk-tag--grey";
-                                }
+                                case EPR.Calculator.Frontend.Enums.BillingStatus.Pending:
+                                    return "govuk-tag--yellow grey";
+                                case EPR.Calculator.Frontend.Enums.BillingStatus.Accepted:
+                                    return "govuk-tag--green";
+                                case EPR.Calculator.Frontend.Enums.BillingStatus.Rejected:
+                                    return "govuk-tag--red";
+                                case EPR.Calculator.Frontend.Enums.BillingStatus.Noaction:
+                                default:
+                                    return "govuk-tag--grey";
                             }
                         }
+                    }
 
-                        <strong class="govuk-tag @GetStatusClass(org.Status)">
-                            @org.Status?.GetDisplayName()
-                        </strong>
-                    }
-                    else
-                    {
-                        <span>&nbsp;</span>
-                    }
+                    <strong class="govuk-tag @GetStatusClass(org.Status)">
+                        @Html.SentenceCase(org.Status?.GetDisplayName())
+                    </strong>
                 </td>
             </tr>
         }
@@ -272,9 +267,7 @@
                 }
 
                 if (!isChecked) {
-                    var selectPage = document.getElementById('OrganisationSelections_SelectPage');
                     var selectAll = document.getElementById('OrganisationSelections_SelectAll');
-                    if (selectPage) selectPage.checked = false;
                     if (selectAll) selectAll.checked = false;
                 }
             });
