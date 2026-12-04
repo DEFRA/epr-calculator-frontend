@@ -77,5 +77,24 @@ namespace EPR.Calculator.Frontend.Extensions
 
             return memberInfo?.GetCustomAttribute<DisplayAttribute>()?.GetDescription() ?? string.Empty;
         }
+
+        /// <summary>
+        /// Retrieves an enum's values ordered by their Display attribute's Order.
+        /// Values without an Order follow those that have one, in their declared numeric order.
+        /// </summary>
+        /// <typeparam name="TEnum">The enum type.</typeparam>
+        /// <returns>The enum's values in display order.</returns>
+        public static List<TEnum> GetValuesInDisplayOrder<TEnum>()
+            where TEnum : struct, Enum
+            => Enum.GetValues<TEnum>()
+                .OrderBy(value => GetDisplayOrder(value) ?? int.MaxValue)
+                .ToList();
+
+        private static int? GetDisplayOrder(Enum enumValue)
+            => enumValue.GetType()
+                .GetMember(enumValue.ToString())
+                .FirstOrDefault()?
+                .GetCustomAttribute<DisplayAttribute>()?
+                .GetOrder();
     }
 }

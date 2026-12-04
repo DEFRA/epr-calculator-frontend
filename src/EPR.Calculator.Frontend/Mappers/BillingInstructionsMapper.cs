@@ -91,6 +91,9 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
             ProducerIds = billingData.AllProducerIds,
             OrganisationSelections = new OrganisationSelectionsViewModel { SelectAll = isSelectAll, SelectPage = isSelectAllPage },
 
+            BillingInstructionOptions = EnumExtension.GetValuesInDisplayOrder<BillingInstruction>(),
+            BillingStatusOptions = EnumExtension.GetValuesInDisplayOrder<BillingStatus>(),
+
             BillingInstructionsDefinitionsDetails = GetBillingInstructionsDefinitionsDetails(),
             BillingStatusDefinitionsDetails = GetBillingStatusDefinitionsDetails()
         };
@@ -142,8 +145,8 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
         => new (
             "What do the billing instructions mean?",
             [
-                .. Enum
-                    .GetValues<BillingInstruction>()
+                .. EnumExtension
+                    .GetValuesInDisplayOrder<BillingInstruction>()
                     .Select(x => new DefinitionDetail(x.GetDisplayName(), x.GetDisplayDescription()))
             ]
         );
@@ -152,8 +155,8 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
         => new(
             "What do these statuses mean?",
             [
-                .. Enum
-                    .GetValues<BillingStatus>()
+                .. EnumExtension
+                    .GetValuesInDisplayOrder<BillingStatus>()
                     .Select(x => new DefinitionDetail(x.GetDisplayName(), x.GetDisplayDescription()))
             ]
         );
