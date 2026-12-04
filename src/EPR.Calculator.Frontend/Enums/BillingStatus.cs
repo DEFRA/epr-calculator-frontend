@@ -5,7 +5,8 @@ namespace EPR.Calculator.Frontend.Enums
 {
     public enum BillingStatus
     {
-        [Description("No Action")]
+        [Description("No status")]
+        [Display(Description = "The proposed instruction cannot be accepted or rejected.")]
         Noaction = 0,
 
         [Description("Accepted")]

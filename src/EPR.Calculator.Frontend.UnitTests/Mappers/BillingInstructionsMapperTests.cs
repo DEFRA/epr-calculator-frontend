@@ -247,7 +247,7 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
         }
 
         [TestMethod]
-        public void MapToViewModel_Maps_BillingStatusDefinitionsDetails_In_Order_Excluding_Noaction()
+        public void MapToViewModel_Maps_BillingStatusDefinitionsDetails_In_Order()
         {
             var billingData = new ProducerBillingInstructionsResponseDto
             {
@@ -266,11 +266,37 @@ namespace EPR.Calculator.Frontend.UnitTests.Mappers
             CollectionAssert.AreEqual(
                 new List<DefinitionDetail>
                 {
+                    new("No Status", "The proposed instruction cannot be accepted or rejected."),
                     new("Accepted", "The proposed instruction has been accepted for this run."),
                     new("Rejected", "The proposed instruction has been rejected for this run."),
                     new("Pending", "The proposed instruction has not yet been accepted or rejected.")
                 },
                 result.BillingStatusDefinitionsDetails.Definitions.ToList());
+        }
+
+        [TestMethod]
+        public void MapToViewModel_Maps_StatusCounts()
+        {
+            var billingData = new ProducerBillingInstructionsResponseDto
+            {
+                TotalAcceptedRecords = 1,
+                TotalRejectedRecords = 2,
+                TotalPendingRecords = 3,
+                TotalNoStatusRecords = 4
+            };
+            var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
+
+            var result = _mapper.MapToViewModel(billingData, request, false, false);
+
+            CollectionAssert.AreEquivalent(
+                new Dictionary<BillingStatus, int>
+                {
+                    [BillingStatus.Accepted] = 1,
+                    [BillingStatus.Rejected] = 2,
+                    [BillingStatus.Pending] = 3,
+                    [BillingStatus.Noaction] = 4
+                },
+                result.StatusCounts);
         }
     }
 }
