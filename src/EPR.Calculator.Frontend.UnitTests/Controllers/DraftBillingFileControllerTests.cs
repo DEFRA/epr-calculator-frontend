@@ -36,7 +36,7 @@ public class DraftBillingFileControllerTests
     public async Task Check_WhenEveryInstructionHasADecision_ShowsTheRunAndItsDecisions()
     {
         // Act
-        var result = await controller.Check(RunId, new BillingInstructionsIndexModel()) as ViewResult;
+        var result = await controller.Check(RunId, new DraftBillingFileJourneyModel()) as ViewResult;
 
         // Assert
         var model = result?.Model as CheckBillingDecisionsViewModel;
@@ -52,7 +52,7 @@ public class DraftBillingFileControllerTests
     public async Task Check_AsksForTheDecisionsWithASearchQuery_BecauseTheApiRequiresOne()
     {
         // Act
-        await controller.Check(RunId, new BillingInstructionsIndexModel());
+        await controller.Check(RunId, new DraftBillingFileJourneyModel());
 
         // Assert
         apiService.Verify(s => s.CallApi(
@@ -67,7 +67,7 @@ public class DraftBillingFileControllerTests
     public async Task Check_KeepsTheBillingInstructionsSearchFiltersAndPageForTheLinksBack()
     {
         // Arrange
-        var billingInstructions = new BillingInstructionsIndexModel
+        var billingInstructions = new DraftBillingFileJourneyModel
         {
             OrganisationId = 900007,
             BillingInstructions = [BillingInstruction.Delta],
@@ -80,7 +80,7 @@ public class DraftBillingFileControllerTests
         var result = await controller.Check(RunId, billingInstructions) as ViewResult;
 
         // Assert
-        var routeValues = (result?.Model as CheckBillingDecisionsViewModel)?.BillingInstructionsRouteValues;
+        var routeValues = (result?.Model as CheckBillingDecisionsViewModel)?.Journey.GetBillingInstructionsRouteValues(RunId);
         Assert.IsNotNull(routeValues);
         Assert.AreEqual(RunId, routeValues["runId"]);
         Assert.AreEqual(900007, routeValues[nameof(BillingInstructionsIndexModel.OrganisationId)]);
@@ -91,13 +91,28 @@ public class DraftBillingFileControllerTests
     }
 
     [TestMethod]
+    [DataRow(false, DisplayName = "First draft")]
+    [DataRow(true, DisplayName = "Out of date draft")]
+    public async Task Check_IsAnUpdateWhenADraftAlreadyExists(bool hasDraft)
+    {
+        // Arrange
+        SetupRun(hasDraft ? BuildRunWithOutOfDateDraft() : BuildRun());
+
+        // Act
+        var result = await controller.Check(RunId, new DraftBillingFileJourneyModel()) as ViewResult;
+
+        // Assert
+        Assert.AreEqual(hasDraft, (result?.Model as CheckBillingDecisionsViewModel)?.IsUpdate);
+    }
+
+    [TestMethod]
     [DataRow(1, 2008, DisplayName = "Some instructions are still pending")]
     [DataRow(0, 0, DisplayName = "No instruction has been accepted")]
     public async Task Check_WhenTheDraftCannotBeGeneratedYet_ReturnsToBillingInstructions(int pending, int accepted)
     {
         // Arrange
         SetupDecisions(BuildDecisions(pending: pending, accepted: accepted));
-        var billingInstructions = new BillingInstructionsIndexModel { BillingStatuses = [BillingStatus.Pending], Page = 2 };
+        var billingInstructions = new DraftBillingFileJourneyModel { BillingStatuses = [BillingStatus.Pending], Page = 2 };
 
         // Act
         var result = await controller.Check(RunId, billingInstructions) as RedirectToRouteResult;
@@ -117,22 +132,27 @@ public class DraftBillingFileControllerTests
         SetupRun(BuildRun(RunClassification.Test));
 
         // Act
-        var result = await controller.Check(RunId, new BillingInstructionsIndexModel()) as RedirectToActionResult;
+        var result = await controller.Check(RunId, new DraftBillingFileJourneyModel()) as RedirectToActionResult;
 
         // Assert
         Assert.AreEqual("StandardError", result?.ControllerName);
     }
 
     [TestMethod]
-    [DataRow(BillingRunStatus.Completed, true, DisplayName = "The billing file is already shared")]
-    [DataRow(BillingRunStatus.Started, false, DisplayName = "A draft is already generating")]
-    public async Task Check_WhenTheDraftCanNoLongerBeGenerated_GoesToCalculationDetails(BillingRunStatus billingRunStatus, bool isShared)
+    [DataRow(BillingRunStatus.Completed, true, true, DisplayName = "The billing file is already shared")]
+    [DataRow(BillingRunStatus.Completed, false, true, DisplayName = "The draft is up to date")]
+    [DataRow(BillingRunStatus.Started, false, false, DisplayName = "A draft is already generating")]
+    public async Task Check_WhenTheDraftCannotBeGenerated_GoesToCalculationDetails(BillingRunStatus billingRunStatus, bool isShared, bool isLatest)
     {
         // Arrange
-        SetupRun(BuildRun(billingRunStatus: billingRunStatus, isShared: isShared));
+        SetupRun(BuildRun() with
+        {
+            BillingRunStatus = billingRunStatus,
+            BillingFile = new CalculatorRunDto.BillingFileDto { IsShared = isShared, IsLatest = isLatest }
+        });
 
         // Act
-        var result = await controller.Check(RunId, new BillingInstructionsIndexModel()) as RedirectToActionResult;
+        var result = await controller.Check(RunId, new DraftBillingFileJourneyModel()) as RedirectToActionResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -148,7 +168,7 @@ public class DraftBillingFileControllerTests
         SetupRun(null);
 
         // Act & Assert
-        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => controller.Check(RunId, new BillingInstructionsIndexModel()));
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => controller.Check(RunId, new DraftBillingFileJourneyModel()));
     }
 
     [TestMethod]
@@ -160,7 +180,7 @@ public class DraftBillingFileControllerTests
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.InternalServerError));
 
         // Act & Assert
-        await Assert.ThrowsExceptionAsync<HttpRequestException>(() => controller.Check(RunId, new BillingInstructionsIndexModel()));
+        await Assert.ThrowsExceptionAsync<HttpRequestException>(() => controller.Check(RunId, new DraftBillingFileJourneyModel()));
     }
 
     [TestMethod]
@@ -173,6 +193,20 @@ public class DraftBillingFileControllerTests
         Assert.IsNotNull(result);
         Assert.AreEqual(RouteNames.DraftBillingFileGenerating, result.RouteName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        apiService.Verify(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Generate_WhenTheDraftIsOutOfDate_ShowsTheUpdatingPage()
+    {
+        // Arrange
+        SetupRun(BuildRunWithOutOfDateDraft());
+
+        // Act
+        var result = await controller.Generate(RunId) as RedirectToRouteResult;
+
+        // Assert
+        Assert.AreEqual(RouteNames.DraftBillingFileUpdating, result?.RouteName);
         apiService.Verify(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default), Times.Once);
     }
 
@@ -213,20 +247,37 @@ public class DraftBillingFileControllerTests
         Assert.IsNotNull(model);
         Assert.AreEqual(RunId, model.Run.RunId);
         Assert.AreEqual(3708, model.Decisions.Organisations);
+        Assert.IsFalse(model.IsUpdate);
     }
 
-    private static CalculatorRunDto BuildRun(
-        RunClassification classification = RunClassification.Initial,
-        BillingRunStatus billingRunStatus = BillingRunStatus.None,
-        bool isShared = false) => new()
+    [TestMethod]
+    public async Task Updating_ShowsTheRunAndItsDecisionsAsAnUpdate()
+    {
+        // Act
+        var result = await controller.Updating(RunId) as ViewResult;
+
+        // Assert
+        var model = result?.Model as DraftBillingFileGeneratingViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual("Generating", result!.ViewName);
+        Assert.AreEqual(3708, model.Decisions.Organisations);
+        Assert.IsTrue(model.IsUpdate);
+    }
+
+    private static CalculatorRunDto BuildRunWithOutOfDateDraft() => BuildRun() with
+    {
+        BillingRunStatus = BillingRunStatus.Completed,
+        BillingFile = new CalculatorRunDto.BillingFileDto { IsLatest = false }
+    };
+
+    private static CalculatorRunDto BuildRun(RunClassification classification = RunClassification.Initial) => new()
     {
         RunId = RunId,
         RunName = "November initial",
         RelativeYear = new RelativeYear(2026),
         RunClassification = classification,
         CalculationRunStatus = CalculationRunStatus.Completed,
-        BillingRunStatus = billingRunStatus,
-        BillingFile = isShared ? new CalculatorRunDto.BillingFileDto { IsShared = true, IsLatest = true } : null
+        BillingRunStatus = BillingRunStatus.None
     };
 
     private static ProducerBillingInstructionsResponseDto BuildDecisions(int pending = 0, int accepted = 2008) => new()

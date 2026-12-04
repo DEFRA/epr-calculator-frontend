@@ -20,15 +20,33 @@ public record BillingDecisionsViewModel
     };
 }
 
+public record DraftBillingFileJourneyModel : BillingInstructionsIndexModel
+{
+    public bool FromCalculationDetails { get; init; }
+
+    public RouteValueDictionary GetBillingInstructionsRouteValues(int runId) => new()
+    {
+        ["runId"] = runId,
+        [nameof(OrganisationId)] = OrganisationId,
+        [nameof(BillingInstructions)] = BillingInstructions.ToArray(),
+        [nameof(BillingStatuses)] = BillingStatuses.ToArray(),
+        ["page"] = Page,
+        ["pageSize"] = PageSize
+    };
+}
+
 public record CheckBillingDecisionsViewModel
 {
     public required CalculatorRunDto Run { get; init; }
     public required BillingDecisionsViewModel Decisions { get; init; }
-    public required RouteValueDictionary BillingInstructionsRouteValues { get; init; }
+    public required DraftBillingFileJourneyModel Journey { get; init; }
+
+    public bool IsUpdate => Run.BillingFile is not null;
 }
 
 public record DraftBillingFileGeneratingViewModel
 {
     public required CalculatorRunDto Run { get; init; }
     public required BillingDecisionsViewModel Decisions { get; init; }
+    public required bool IsUpdate { get; init; }
 }

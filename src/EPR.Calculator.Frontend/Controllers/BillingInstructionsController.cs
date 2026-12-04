@@ -100,6 +100,7 @@ public class BillingInstructionsController(
         billingInstructionsViewModel.HasNoSelectionError = hasNoSelectionError;
         billingInstructionsViewModel.HasEmptySearchError = search && string.IsNullOrEmpty(searchText);
         billingInstructionsViewModel.InvalidOrganisationId = isInvalidSearch ? searchText : null;
+        billingInstructionsViewModel.IsDraftBillingFileUpToDate = (await eprCalculatorApiService.GetCalculatorRun(runId))?.BillingFile is { IsLatest: true };
 
         return View(billingInstructionsViewModel);
     }
