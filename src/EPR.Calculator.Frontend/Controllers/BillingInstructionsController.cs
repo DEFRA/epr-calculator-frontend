@@ -34,6 +34,11 @@ public class BillingInstructionsController(
         if (runId <= 0)
             throw new ArgumentOutOfRangeException(nameof(runId), "RunId must be greater than zero.");
 
+        var run = await eprCalculatorApiService.GetCalculatorRun(runId);
+
+        if (run?.BillingFile?.IsShared == true)
+            return RedirectToAction(ActionNames.Index, CommonUtil.GetControllerName(typeof(CompletedRunController)), new { runId });
+
         var isSelectAll = HttpContext.Session.GetBooleanFlag(SessionConstants.IsSelectAll);
         var isSelectAllPage = false;
         // Only shown for the run it belongs to, and only once.
@@ -100,7 +105,7 @@ public class BillingInstructionsController(
         billingInstructionsViewModel.HasNoSelectionError = hasNoSelectionError;
         billingInstructionsViewModel.HasEmptySearchError = search && string.IsNullOrEmpty(searchText);
         billingInstructionsViewModel.InvalidOrganisationId = isInvalidSearch ? searchText : null;
-        billingInstructionsViewModel.IsDraftBillingFileUpToDate = (await eprCalculatorApiService.GetCalculatorRun(runId))?.BillingFile is { IsLatest: true };
+        billingInstructionsViewModel.IsDraftBillingFileUpToDate = run?.BillingFile is { IsLatest: true };
 
         return View(billingInstructionsViewModel);
     }

@@ -295,6 +295,25 @@ public class BillingInstructionsControllerTests
     }
 
     [TestMethod]
+    public async Task IndexAsync_WhenTheBillingFileIsShared_RedirectsToCompletedRun()
+    {
+        // Arrange
+        var apiService = TestMockUtils.BuildMockApiService(HttpStatusCode.OK, JsonConvert.SerializeObject(CreateBillingData()));
+        apiService
+            .Setup(s => s.GetCalculatorRun(RunId))
+            .ReturnsAsync(new CalculatorRunDto { BillingFile = new CalculatorRunDto.BillingFileDto { IsLatest = true, IsShared = true } });
+
+        // Act
+        var result = await BuildController(apiService.Object).IndexAsync(RunId, new BillingInstructionsIndexModel()) as RedirectToActionResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ActionNames.Index, result.ActionName);
+        Assert.AreEqual("CompletedRun", result.ControllerName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+    }
+
+    [TestMethod]
     [DataRow("", true, true)]
     [DataRow(" ", true, true)]
     [DataRow("", false, false)]
