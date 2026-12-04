@@ -24,12 +24,15 @@ public class BillingInstructionsControllerTests
     private BillingInstructionsController controller = null!;
     private Mock<ILogger<BillingInstructionsController>> mockLogger = null!;
     private Mock<IBillingInstructionsMapper> mockMapper = null!;
+    private Mock<IBillingDecisionService> mockDecisionService = null!;
 
     [TestInitialize]
     public void TestInitialize()
     {
         mockLogger = new Mock<ILogger<BillingInstructionsController>>();
         mockMapper = new Mock<IBillingInstructionsMapper>();
+        mockDecisionService = new Mock<IBillingDecisionService>();
+        SetupDecisionSaved(true);
         controller = BuildController();
     }
 
@@ -171,17 +174,17 @@ public class BillingInstructionsControllerTests
         // Assert
         var model = result?.Model as BillingInstructionsViewModel;
         Assert.IsNotNull(model);
-        Assert.IsNull(model.AcceptSuccess);
+        Assert.IsNull(model.DecisionSuccess);
         Assert.IsFalse(model.HasNoSelectionError);
     }
 
     [TestMethod]
-    public async Task IndexAsync_WhenAcceptSuccessInSession_PassesItToViewAndRemovesIt()
+    public async Task IndexAsync_WhenDecisionSuccessInSession_PassesItToViewAndRemovesIt()
     {
         // Arrange
         ISession session = new MockHttpSession();
-        var acceptSuccess = new AcceptSuccessViewModel { Count = 1, OrganisationId = 123, OrganisationName = "Test Producer" };
-        session.SetObject(SessionConstants.AcceptSuccess, acceptSuccess);
+        var decisionSuccess = new BillingDecisionSuccessViewModel { RunId = RunId, Status = BillingStatus.Accepted, Count = 1, OrganisationId = 123, OrganisationName = "Test Producer" };
+        session.SetObject(SessionConstants.BillingDecisionSuccess, decisionSuccess);
         SetupMapperReturns(CreateViewModel());
         var controllerUnderTest = BuildController(HttpStatusCode.OK, CreateBillingData(), session);
         var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
@@ -192,10 +195,32 @@ public class BillingInstructionsControllerTests
         // Assert
         var model = result?.Model as BillingInstructionsViewModel;
         Assert.IsNotNull(model);
-        Assert.AreEqual(acceptSuccess, model.AcceptSuccess);
+        Assert.AreEqual(decisionSuccess, model.DecisionSuccess);
 
         // Removed so the banner is not shown again on refresh or return.
-        Assert.IsFalse(session.Keys.Contains(SessionConstants.AcceptSuccess));
+        Assert.IsFalse(session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
+    }
+
+    [TestMethod]
+    public async Task IndexAsync_WhenDecisionSuccessIsForAnotherRun_DoesNotShowItButRemovesIt()
+    {
+        // Arrange
+        ISession session = new MockHttpSession();
+        session.SetObject(
+            SessionConstants.BillingDecisionSuccess,
+            new BillingDecisionSuccessViewModel { RunId = RunId + 1, Status = BillingStatus.Rejected, Count = 3 });
+        SetupMapperReturns(CreateViewModel());
+        var controllerUnderTest = BuildController(HttpStatusCode.OK, CreateBillingData(), session);
+        var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10 };
+
+        // Act
+        var result = await controllerUnderTest.IndexAsync(RunId, request) as ViewResult;
+
+        // Assert
+        var model = result?.Model as BillingInstructionsViewModel;
+        Assert.IsNotNull(model);
+        Assert.IsNull(model.DecisionSuccess);
+        Assert.IsFalse(session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]
@@ -451,6 +476,20 @@ public class BillingInstructionsControllerTests
     }
 
     [TestMethod]
+    public void RejectSelected_ClearsReasonFromEarlierRejection()
+    {
+        // Arrange
+        ARJourneySessionHelper.AddToSession(controller.HttpContext.Session, [1]);
+        controller.HttpContext.Session.SetString(SessionConstants.RejectionReason, "Earlier reason");
+
+        // Act
+        controller.RejectSelected(RunId);
+
+        // Assert
+        Assert.IsFalse(controller.HttpContext.Session.Keys.Contains(SessionConstants.RejectionReason));
+    }
+
+    [TestMethod]
     public void RejectSelected_WhenNothingSelected_SetsNoSelectionErrorAndRedirectsToIndex()
     {
         // Act
@@ -464,12 +503,11 @@ public class BillingInstructionsControllerTests
     }
 
     [TestMethod]
-    public async Task AcceptSelected_WhenNothingSelected_SetsNoSelectionErrorAndDoesNotCallApi()
+    public async Task AcceptSelected_WhenNothingSelected_SetsNoSelectionErrorAndDoesNotSave()
     {
         // Arrange
         ISession session = new MockHttpSession();
-        var apiService = TestMockUtils.BuildMockApiService(HttpStatusCode.OK);
-        var controllerUnderTest = BuildController(apiService.Object, session);
+        var controllerUnderTest = BuildController(session: session);
 
         // Act
         var result = await controllerUnderTest.AcceptSelected(RunId) as RedirectToRouteResult;
@@ -479,13 +517,10 @@ public class BillingInstructionsControllerTests
         Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
         Assert.IsTrue(session.GetBooleanFlag(SessionConstants.NoSelectionError));
-        Assert.IsFalse(session.Keys.Contains(SessionConstants.AcceptSuccess));
-        apiService.Verify(service => service.CallApi(
-            It.IsAny<HttpMethod>(),
-            It.IsAny<string>(),
-            It.IsAny<IDictionary<string, string?>>(),
-            It.IsAny<object>(),
-            It.IsAny<CancellationToken>()), Times.Never);
+        Assert.IsFalse(session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
+        mockDecisionService.Verify(
+            service => service.SaveAsync(It.IsAny<int>(), It.IsAny<IEnumerable<int>>(), It.IsAny<BillingStatus>(), It.IsAny<string?>()),
+            Times.Never);
     }
 
     [TestMethod]
@@ -494,24 +529,7 @@ public class BillingInstructionsControllerTests
         // Arrange
         ISession session = new MockHttpSession();
         ARJourneySessionHelper.AddToSession(session, [11, 22, 33]);
-        HttpMethod? actualMethod = null;
-        string? actualRelativePath = null;
-        ProducerBillingInstructionsHttpPutRequestDto? actualBody = null;
-        var apiService = new Mock<IEprCalculatorApiService>();
-        apiService.Setup(service => service.CallApi(
-                It.IsAny<HttpMethod>(),
-                It.IsAny<string>(),
-                It.IsAny<IDictionary<string, string?>>(),
-                It.IsAny<object>(),
-                It.IsAny<CancellationToken>()))
-            .Callback<HttpMethod, string, IDictionary<string, string?>?, object?, CancellationToken>((method, path, _, body, _) =>
-            {
-                actualMethod = method;
-                actualRelativePath = path;
-                actualBody = body as ProducerBillingInstructionsHttpPutRequestDto;
-            })
-            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.OK));
-        var controllerUnderTest = BuildController(apiService.Object, session);
+        var controllerUnderTest = BuildController(session: session);
 
         // Act
         var result = await controllerUnderTest.AcceptSelected(RunId) as RedirectToRouteResult;
@@ -521,17 +539,18 @@ public class BillingInstructionsControllerTests
         Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
 
-        Assert.AreEqual(HttpMethod.Put, actualMethod);
-        Assert.AreEqual($"v2/producerBillingInstructions/{RunId}", actualRelativePath);
-        Assert.IsNotNull(actualBody);
-        CollectionAssert.AreEquivalent(new[] { 11, 22, 33 }, actualBody.OrganisationIds.ToArray());
-        Assert.AreEqual(BillingStatus.Accepted.ToString(), actualBody.Status);
-        Assert.IsNull(actualBody.ReasonForRejection);
+        mockDecisionService.Verify(
+            service => service.SaveAsync(
+                RunId,
+                It.Is<IEnumerable<int>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { 11, 22, 33 })),
+                BillingStatus.Accepted,
+                null),
+            Times.Once);
 
         Assert.AreEqual(0, ARJourneySessionHelper.GetFromSession(session).Count);
         Assert.AreEqual(
-            new AcceptSuccessViewModel { Count = 3 },
-            session.GetObject<AcceptSuccessViewModel>(SessionConstants.AcceptSuccess));
+            new BillingDecisionSuccessViewModel { RunId = RunId, Status = BillingStatus.Accepted, Count = 3 },
+            session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]
@@ -541,24 +560,25 @@ public class BillingInstructionsControllerTests
         ISession session = new MockHttpSession();
         ARJourneySessionHelper.AddToSession(session, [123456]);
         ARJourneySessionHelper.AddNamesToSession(session, [KeyValuePair.Create(123456, "Global Solutions Inc.")]);
-        var controllerUnderTest = BuildController(HttpStatusCode.OK, session: session);
+        var controllerUnderTest = BuildController(session: session);
 
         // Act
         await controllerUnderTest.AcceptSelected(RunId);
 
         // Assert
         Assert.AreEqual(
-            new AcceptSuccessViewModel { Count = 1, OrganisationId = 123456, OrganisationName = "Global Solutions Inc." },
-            session.GetObject<AcceptSuccessViewModel>(SessionConstants.AcceptSuccess));
+            new BillingDecisionSuccessViewModel { RunId = RunId, Status = BillingStatus.Accepted, Count = 1, OrganisationId = 123456, OrganisationName = "Global Solutions Inc." },
+            session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]
-    public async Task AcceptSelected_WhenApiFails_RedirectsToErrorAndKeepsSelection()
+    public async Task AcceptSelected_WhenSaveFails_RedirectsToErrorAndKeepsSelection()
     {
         // Arrange
         ISession session = new MockHttpSession();
         ARJourneySessionHelper.AddToSession(session, [11, 22]);
-        var controllerUnderTest = BuildController(HttpStatusCode.InternalServerError, session: session);
+        SetupDecisionSaved(false);
+        var controllerUnderTest = BuildController(session: session);
 
         // Act
         var result = await controllerUnderTest.AcceptSelected(RunId) as RedirectToActionResult;
@@ -568,7 +588,7 @@ public class BillingInstructionsControllerTests
         Assert.AreEqual("Index", result.ActionName);
         Assert.AreEqual("StandardError", result.ControllerName);
         CollectionAssert.AreEquivalent(new[] { 11, 22 }, ARJourneySessionHelper.GetFromSession(session).ToArray());
-        Assert.IsFalse(session.Keys.Contains(SessionConstants.AcceptSuccess));
+        Assert.IsFalse(session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]
@@ -703,9 +723,16 @@ public class BillingInstructionsControllerTests
         return BuildController(apiService, session);
     }
 
+    private void SetupDecisionSaved(bool saved)
+    {
+        mockDecisionService
+            .Setup(service => service.SaveAsync(It.IsAny<int>(), It.IsAny<IEnumerable<int>>(), It.IsAny<BillingStatus>(), It.IsAny<string?>()))
+            .ReturnsAsync(saved);
+    }
+
     private BillingInstructionsController BuildController(IEprCalculatorApiService apiService, ISession? session = null)
     {
-        return new BillingInstructionsController(mockLogger.Object, mockMapper.Object, apiService)
+        return new BillingInstructionsController(mockLogger.Object, mockMapper.Object, apiService, mockDecisionService.Object)
         {
             ControllerContext = new ControllerContext
             {

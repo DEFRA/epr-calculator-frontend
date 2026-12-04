@@ -118,6 +118,7 @@ if (!builder.Environment.IsLocal())
 builder.Services.AddScoped<IBillingInstructionsMapper, BillingInstructionsMapper>();
 builder.Services.AddScoped<IFileDownloadService, FileDownloadService>();
 builder.Services.AddScoped<IEprCalculatorApiService, EprCalculatorApiService>();
+builder.Services.AddScoped<IBillingDecisionService, BillingDecisionService>();
 
 // Add Hsts
 builder.Services.AddHsts(options =>

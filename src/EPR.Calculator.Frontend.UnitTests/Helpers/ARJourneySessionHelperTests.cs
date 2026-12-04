@@ -1,5 +1,9 @@
-﻿using EPR.Calculator.Frontend.Helpers;
+﻿using EPR.Calculator.Frontend.Constants;
+using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Extensions;
+using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.UnitTests.Mocks;
+using EPR.Calculator.Frontend.ViewModels;
 
 namespace EPR.Calculator.Frontend.UnitTests.Helpers
 {
@@ -207,6 +211,33 @@ namespace EPR.Calculator.Frontend.UnitTests.Helpers
             ARJourneySessionHelper.ClearAllFromSession(_session);
 
             Assert.IsNull(ARJourneySessionHelper.GetNameFromSession(_session, 1));
+        }
+
+        [TestMethod]
+        public void RecordDecisionSuccess_WhenOneSelected_NamesTheOrganisationAndClearsSelection()
+        {
+            ARJourneySessionHelper.AddToSession(_session, [123456]);
+            ARJourneySessionHelper.AddNamesToSession(_session, [KeyValuePair.Create(123456, "Global Solutions Inc.")]);
+
+            ARJourneySessionHelper.RecordDecisionSuccess(_session, 7, BillingStatus.Rejected);
+
+            Assert.AreEqual(
+                new BillingDecisionSuccessViewModel { RunId = 7, Status = BillingStatus.Rejected, Count = 1, OrganisationId = 123456, OrganisationName = "Global Solutions Inc." },
+                _session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess));
+            Assert.AreEqual(0, ARJourneySessionHelper.GetFromSession(_session).Count);
+        }
+
+        [TestMethod]
+        public void RecordDecisionSuccess_WhenSeveralSelected_CountsThemWithoutNamingAny()
+        {
+            ARJourneySessionHelper.AddToSession(_session, [1, 2, 3]);
+            ARJourneySessionHelper.AddNamesToSession(_session, [KeyValuePair.Create(1, "First")]);
+
+            ARJourneySessionHelper.RecordDecisionSuccess(_session, 7, BillingStatus.Accepted);
+
+            Assert.AreEqual(
+                new BillingDecisionSuccessViewModel { RunId = 7, Status = BillingStatus.Accepted, Count = 3 },
+                _session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess));
         }
     }
 }

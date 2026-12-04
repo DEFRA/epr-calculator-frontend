@@ -14,7 +14,8 @@ namespace EPR.Calculator.Frontend.Controllers;
 public class BillingInstructionsController(
     ILogger<BillingInstructionsController> logger,
     IBillingInstructionsMapper mapper,
-    IEprCalculatorApiService eprCalculatorApiService)
+    IEprCalculatorApiService eprCalculatorApiService,
+    IBillingDecisionService billingDecisionService)
     : BaseController
 {
     /// <summary>
@@ -34,8 +35,9 @@ public class BillingInstructionsController(
 
         var isSelectAll = HttpContext.Session.GetBooleanFlag(SessionConstants.IsSelectAll);
         var isSelectAllPage = false;
-        var acceptSuccess = HttpContext.Session.GetObject<AcceptSuccessViewModel>(SessionConstants.AcceptSuccess);
-        HttpContext.Session.RemoveKeyIfExists(SessionConstants.AcceptSuccess);
+        // Only shown for the run it belongs to, and only once.
+        var decisionSuccess = HttpContext.Session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess);
+        HttpContext.Session.RemoveKeyIfExists(SessionConstants.BillingDecisionSuccess);
 
         var hasNoSelectionError = HttpContext.Session.GetBooleanFlag(SessionConstants.NoSelectionError);
         HttpContext.Session.RemoveKeyIfExists(SessionConstants.NoSelectionError);
@@ -82,7 +84,7 @@ public class BillingInstructionsController(
             HttpContext.Session,
             selectedRowsOnPage.Select(t => KeyValuePair.Create(t.OrganisationId, t.OrganisationName ?? string.Empty)));
 
-        billingInstructionsViewModel.AcceptSuccess = acceptSuccess;
+        billingInstructionsViewModel.DecisionSuccess = decisionSuccess?.RunId == runId ? decisionSuccess : null;
         billingInstructionsViewModel.HasNoSelectionError = hasNoSelectionError;
 
         return View(billingInstructionsViewModel);
@@ -124,65 +126,27 @@ public class BillingInstructionsController(
     {
         var organisationIds = ARJourneySessionHelper.GetFromSession(HttpContext.Session);
         if (organisationIds.Count == 0)
-        {
-            HttpContext.Session.SetBooleanFlag(SessionConstants.NoSelectionError, true);
-            return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
-        }
+            return RedirectToNoSelectionError(runId);
 
-        var request = new ProducerBillingInstructionsHttpPutRequestDto
-        {
-            OrganisationIds = organisationIds,
-            Status = nameof(BillingStatus.Accepted),
-            ReasonForRejection = null
-        };
-
-        try
-        {
-            var response = await eprCalculatorApiService.CallApi(
-                HttpMethod.Put,
-                $"v2/producerBillingInstructions/{runId}",
-                body: request
-            );
-
-            response.EnsureSuccessStatusCode();
-        }
-        catch (HttpRequestException ex)
-        {
-            logger.LogError(ex, "Error updating producer billing instructions for run {RunId}", runId);
+        if (!await billingDecisionService.SaveAsync(runId, organisationIds, BillingStatus.Accepted, reasonForRejection: null))
             return RedirectToError();
-        }
 
-        int? singleId = organisationIds.Count == 1 ? organisationIds.First() : null;
-        var singleName = singleId.HasValue ? ARJourneySessionHelper.GetNameFromSession(HttpContext.Session, singleId.Value) : null;
-
-        HttpContext.Session.ClearAllSession();
-        HttpContext.Session.SetObject(
-            SessionConstants.AcceptSuccess,
-            new AcceptSuccessViewModel
-            {
-                Count = organisationIds.Count,
-                OrganisationId = singleId,
-                OrganisationName = singleName,
-            }
-        );
-
-        return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
+        ARJourneySessionHelper.RecordDecisionSuccess(HttpContext.Session, runId, BillingStatus.Accepted);
+        return RedirectToBillingInstructions(runId);
     }
 
     /// <summary>
-    ///     Redirects to the Reason for Rejection index action for the specified calculation run.
+    ///     Starts a new rejection of the selected billing instructions, without a reason from any earlier rejection.
     /// </summary>
     /// <param name="runId">The ID of the calculation run.</param>
     /// <returns>A redirect to the Reason for Rejection controller's index action.</returns>
     [HttpPost]
     public IActionResult RejectSelected(int runId)
     {
-        var organisationIds = ARJourneySessionHelper.GetFromSession(HttpContext.Session);
-        if (organisationIds.Count == 0)
-        {
-            HttpContext.Session.SetBooleanFlag(SessionConstants.NoSelectionError, true);
-            return RedirectToRoute(RouteNames.BillingInstructionsIndex, new { runId });
-        }
+        if (ARJourneySessionHelper.GetFromSession(HttpContext.Session).Count == 0)
+            return RedirectToNoSelectionError(runId);
+
+        HttpContext.Session.RemoveKeyIfExists(SessionConstants.RejectionReason);
         return RedirectToAction(ActionNames.Index, ControllerNames.ReasonForRejectionController, new { runId });
     }
 
