@@ -1,17 +1,30 @@
 @model CheckBillingDecisionsViewModel
 
 @{
-    ViewData["Title"] = "Check billing decisions before generating the draft billing file";
-    var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, Model.BillingInstructionsRouteValues);
+    var heading = Model.IsUpdate
+        ? "Check billing decisions before updating the draft billing file"
+        : "Check billing decisions before generating the draft billing file";
+    ViewData["Title"] = heading;
+    var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, Model.Journey.GetBillingInstructionsRouteValues(Model.Run.RunId));
+    var previousPageUrl = Model.Journey.FromCalculationDetails
+        ? Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.Run.RunId })
+        : billingInstructionsUrl;
 }
 
-<vc:user-nav back-link="@billingInstructionsUrl"/>
+<vc:user-nav back-link="@previousPageUrl"/>
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-        <h1 class="govuk-heading-l">Check billing decisions before generating the draft billing file</h1>
+        <h1 class="govuk-heading-l">@heading</h1>
 
-        <p class="govuk-body">Check the recorded decisions against your agreed list. You can return to review or change them before generating the draft billing file.</p>
+        @if (Model.IsUpdate)
+        {
+            <p class="govuk-body">Billing decisions have changed since the previous draft was generated. Check the current decisions against your agreed list.</p>
+        }
+        else
+        {
+            <p class="govuk-body">Check the recorded decisions against your agreed list. You can return to review or change them before generating the draft billing file.</p>
+        }
 
         <partial name="_DraftBillingFileRunSummary" model="Model.Run"/>
 
@@ -40,15 +53,22 @@
             <a href="@billingInstructionsUrl" class="govuk-link govuk-link--no-visited-state">Review or change billing decisions</a>
         </p>
 
-        <p class="govuk-body">Generating the draft billing file does not share it with the Financial Services Supplier (FSS).</p>
+        @if (Model.IsUpdate)
+        {
+            <p class="govuk-body">The updated draft will use the current billing decisions for @Model.Decisions.Organisations.ToString("N0") @(Model.Decisions.Organisations == 1 ? "organisation" : "organisations"). It will not be shared with the Financial Services Supplier (FSS) at this stage.</p>
+        }
+        else
+        {
+            <p class="govuk-body">Generating the draft billing file does not share it with the Financial Services Supplier (FSS).</p>
+        }
 
         <form method="post" action="@Url.RouteUrl(RouteNames.DraftBillingFileGenerate, new { runId = Model.Run.RunId })" novalidate>
             @Html.AntiForgeryToken()
             <div class="govuk-button-group">
                 <button type="submit" class="govuk-button" data-module="govuk-button" data-prevent-double-click="true">
-                    Generate draft billing file
+                    @(Model.IsUpdate ? "Generate updated draft billing file" : "Generate draft billing file")
                 </button>
-                <a href="@billingInstructionsUrl" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">
+                <a href="@previousPageUrl" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">
                     Cancel
                 </a>
             </div>

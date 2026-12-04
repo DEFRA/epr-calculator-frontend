@@ -274,6 +274,27 @@ public class BillingInstructionsControllerTests
     }
 
     [TestMethod]
+    [DataRow(null, false, DisplayName = "No draft")]
+    [DataRow(false, false, DisplayName = "Out of date draft")]
+    [DataRow(true, true, DisplayName = "Up to date draft")]
+    public async Task IndexAsync_ShowsWhetherTheDraftBillingFileIsUpToDate(bool? isLatest, bool expected)
+    {
+        // Arrange
+        var viewModel = CreateViewModel();
+        SetupMapperReturns(viewModel);
+        var apiService = TestMockUtils.BuildMockApiService(HttpStatusCode.OK, JsonConvert.SerializeObject(CreateBillingData()));
+        apiService
+            .Setup(s => s.GetCalculatorRun(RunId))
+            .ReturnsAsync(new CalculatorRunDto { BillingFile = isLatest is { } latest ? new CalculatorRunDto.BillingFileDto { IsLatest = latest } : null });
+
+        // Act
+        await BuildController(apiService.Object).IndexAsync(RunId, new BillingInstructionsIndexModel());
+
+        // Assert
+        Assert.AreEqual(expected, viewModel.IsDraftBillingFileUpToDate);
+    }
+
+    [TestMethod]
     [DataRow("", true, true)]
     [DataRow(" ", true, true)]
     [DataRow("", false, false)]

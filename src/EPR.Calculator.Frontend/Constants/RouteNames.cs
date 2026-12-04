@@ -7,5 +7,6 @@
         public const string DraftBillingFileCheck = "DraftBillingFile_Check";
         public const string DraftBillingFileGenerate = "DraftBillingFile_Generate";
         public const string DraftBillingFileGenerating = "DraftBillingFile_Generating";
+        public const string DraftBillingFileUpdating = "DraftBillingFile_Updating";
     }
 }
