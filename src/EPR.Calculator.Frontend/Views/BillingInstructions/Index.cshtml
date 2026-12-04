@@ -98,7 +98,7 @@
                             </legend>
 
                             <div class="filter-grid govuk-checkboxes govuk-checkboxes">
-                                @foreach (var item in Enum.GetValues<BillingStatus>().Where(x => x != BillingStatus.Noaction) )
+                                @foreach (var item in Enum.GetValues<BillingStatus>())
                                 {
                                     bool isChecked = Model.BillingStatuses.Contains(item);
                                     Model.StatusCounts.TryGetValue(item, out var count);
@@ -136,7 +136,7 @@
                             <div class="govuk-checkboxes__item">
                                 @Html.CheckBoxFor(m => m.OrganisationSelections.SelectAll, new { name = "SelectAll", @class = "govuk-checkboxes__input", data_submit_on_change = true })
                                 <label class="govuk-label govuk-checkboxes__label select-all-label" for="OrganisationSelections_SelectAll">
-                                    Select all @((Model.ProducerIds?.Count() ?? 0).ToString("N0")) organisations
+                                    Select all @((Model.ProducerIds?.Count() ?? 0).ToString("N0")) actionable instructions
                                 </label>
                                 @foreach (var status in Model.BillingStatuses)
                                 {

@@ -74,7 +74,8 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
             {
                 [BillingStatus.Accepted] = billingData.TotalAcceptedRecords,
                 [BillingStatus.Rejected] = billingData.TotalRejectedRecords,
-                [BillingStatus.Pending]  = billingData.TotalPendingRecords
+                [BillingStatus.Pending]  = billingData.TotalPendingRecords,
+                [BillingStatus.Noaction] = billingData.TotalNoStatusRecords
             },
 
             InstructionCounts = new Dictionary<BillingInstruction, int>
@@ -153,7 +154,6 @@ public class BillingInstructionsMapper : IBillingInstructionsMapper
             [
                 .. Enum
                     .GetValues<BillingStatus>()
-                    .Where(x => x != BillingStatus.Noaction)
                     .Select(x => new DefinitionDetail(x.GetDisplayName(), x.GetDisplayDescription()))
             ]
         );
