@@ -15,18 +15,22 @@
     </div>
 </div>
 
-<p class="govuk-body">Your reason for rejection has been saved.</p>
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+        <p class="govuk-body">Your reason for rejection has been saved.</p>
 
-<h2 class="govuk-heading-m">What happens next</h2>
-<p class="govuk-body">
-    Continue reviewing billing instructions. You can generate a draft billing file once every organisation has been accepted or rejected.
-</p>
+        <h2 class="govuk-heading-m">What happens next</h2>
+        <p class="govuk-body">
+            Continue reviewing billing instructions. You can generate a draft billing file once every organisation has been accepted or rejected.
+        </p>
 
-<div class="govuk-button-group">
-    <a href="@Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId = Model.RunId })" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
-        Continue reviewing billing instructions
-    </a>
-    <a href="@Url.Action(ActionNames.Done, ControllerNames.AcceptRejectConfirmationController, new { runId = Model.RunId })" class="govuk-link govuk-link--no-visited-state">
-        Back to calculation details
-    </a>
+        <a href="@Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId = Model.RunId })" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
+            Continue reviewing billing instructions
+        </a>
+        <p class="govuk-body">
+            <a href="@Url.Action(ActionNames.Done, ControllerNames.AcceptRejectConfirmationController, new { runId = Model.RunId })" class="govuk-link govuk-link--no-visited-state">
+                Back to calculation details
+            </a>
+        </p>
+    </div>
 </div>
