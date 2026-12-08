@@ -19,8 +19,8 @@
             box-sizing: border-box;
             height: 100%;
             padding: 30px;
-            background-color: #f3f2f1;
-            border-bottom: 5px solid #b1b4b6;
+            background-color: #f3f3f3;
+            border-bottom: 5px solid var(--govuk-border-colour);
         }
 
         .tile__footer {
