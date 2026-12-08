@@ -68,16 +68,16 @@ public class SendBillingFileController(
         return RedirectToError();
     }
 
-    private RedirectToActionResult? RedirectIfNotShareable(CalculatorRunDto run)
+    private IActionResult? RedirectIfNotShareable(CalculatorRunDto run)
     {
         if (run.BillingFile?.IsShared == true)
-            return RedirectToAction(ActionNames.Index, CommonUtil.GetControllerName(typeof(CompletedRunController)), new { runId = run.RunId });
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId = run.RunId });
 
         if (run.RunClassification is not (RunClassification.Initial or RunClassification.Recalculation))
             return RedirectToError();
 
         if (run.BillingFile?.IsLatest != true)
-            return RedirectToAction(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = run.RunId });
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId = run.RunId });
 
         return null;
     }

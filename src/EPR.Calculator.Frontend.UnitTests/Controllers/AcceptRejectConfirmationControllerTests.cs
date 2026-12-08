@@ -221,16 +221,18 @@ public class AcceptRejectConfirmationControllerTests
     }
 
     [TestMethod]
-    public void Done_RemovesRecordedSuccessAndRedirectsToBillingInstructions()
+    public void Done_RemovesRecordedSuccessAndRedirectsToCalculationRunDetails()
     {
         // Arrange
         RecordSuccessFor(RunId);
 
         // Act
-        var result = BuildController().Done(RunId)as RedirectToActionResult;
+        var result = BuildController().Done(RunId) as RedirectToRouteResult;
 
         // Assert
-        AssertRedirectsToDesignatedRunWithBillingFileController(result);
+        Assert.IsNotNull(result);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
         Assert.IsFalse(httpContext.Session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
     }
 
@@ -274,14 +276,6 @@ public class AcceptRejectConfirmationControllerTests
     {
         Assert.IsNotNull(result);
         Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
-        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
-    }
-
-    private static void AssertRedirectsToDesignatedRunWithBillingFileController(RedirectToActionResult? result)
-    {
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.ControllerName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
     }
 

@@ -42,7 +42,7 @@ public class FileDownloadController(
                 return RedirectToError();
 
             if (runDto.BillingFile?.IsLatest != true)
-                return RedirectToAction(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId });
+                return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
 
             return await fileDownloads.DownloadBillingFile(runId, runDto.BillingFile!.IsShared);
         }

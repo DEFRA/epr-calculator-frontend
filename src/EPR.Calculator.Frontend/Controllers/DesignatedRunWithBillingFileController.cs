@@ -49,7 +49,7 @@ public class DesignatedRunWithBillingFileController(
         var result = await TryGenerateDraftBillingFile(runId);
 
         if (result)
-            return RedirectToRoute(new { controller = ControllerNames.CalculationRunOverview, action = "Index",   runId });
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
 
         throw new InvalidOperationException($"Failed to generate draft billing file for calculation run {runId}.");
     }

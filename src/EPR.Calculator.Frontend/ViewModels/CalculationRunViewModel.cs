@@ -1,5 +1,6 @@
 ﻿using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Models;
 
 namespace EPR.Calculator.Frontend.ViewModels;
@@ -37,36 +38,8 @@ public record CalculationRunViewModel
         }
     }
 
-    public string RunDetailLink
-    {
-        get
-        {
-            var actionName = GetActionName();
-            return string.Format(actionName, Run.RunId);
-
-            string GetActionName()
-            {
-                if (IsErrored)
-                    return ActionNames.CalculationRunNewDetails;
-
-                if (IsRunning)
-                    return "";
-
-                if (IsShared)
-                    return ActionNames.CompletedRun;
-
-                if (Run.RunClassification is not (RunClassification.Unknown or RunClassification.None))
-                {
-                    return Run.BillingRunStatus is not BillingRunStatus.None
-                        ? ActionNames.DesignatedRunWithBillingFile
-                        : ActionNames.DesignatedRun;
-                }
-
-                if (Run.CalculationRunStatus is CalculationRunStatus.None or CalculationRunStatus.Unknown)
-                    return "";
-
-                return ActionNames.CalculationRunNewDetails;
-            }
-        }
-    }
+    public string RunDetailLink =>
+        CalculationRunDetailsPage.GetControllerName(Run) is null
+            ? ""
+            : string.Format(ActionNames.CalculationRunDetails, Run.RunId);
 }

@@ -77,7 +77,7 @@ public class DraftBillingFileController(
         { RunClassification: not (RunClassification.Initial or RunClassification.Recalculation) } =>
             RedirectToError(),
         { BillingFile.IsShared: true } or { BillingFile.IsLatest: true } or { BillingRunStatus: BillingRunStatus.Started } =>
-            RedirectToAction(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = run.RunId }),
+            RedirectToRoute(RouteNames.CalculationRunDetails, new { runId = run.RunId }),
         _ when decisions.Pending > 0 || decisions.Accepted == 0 =>
             RedirectToRoute(RouteNames.BillingInstructionsIndex, billingInstructionsRouteValues),
         _ => null
