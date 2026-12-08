@@ -25,7 +25,7 @@ public class CalculationRunViewModelTests
     [TestMethod]
     [DataRow(CalculationRunStatus.None)]
     [DataRow(CalculationRunStatus.Started)]
-    public void Status_WhenRunIsQueuedOrRunning_IsRunningInGreenWithNoLink(CalculationRunStatus status)
+    public void Status_WhenRunIsQueuedOrRunning_IsRunningInGreenAndLinksToDetails(CalculationRunStatus status)
     {
         // Arrange
         var viewModel = new CalculationRunViewModel
@@ -36,6 +36,6 @@ public class CalculationRunViewModelTests
         // Assert
         Assert.AreEqual("govuk-tag govuk-tag--green", viewModel.TagStyle);
         Assert.AreEqual("Running", viewModel.Run.ClassificationStatusLabel);
-        Assert.IsFalse(viewModel.HasLink);
+        Assert.AreEqual("/CalculationRunDetails/7", viewModel.RunDetailLink);
     }
 }

@@ -1,9 +1,6 @@
 ﻿@model CalculationRunDeleteViewModel
 
-<vc:user-nav
-    back-link="@Url.Action(ActionNames.Index, ControllerNames.CalculationRunDetails, new { runId = Model.RunId })"
-    allowed-back-links="@(new [] { Url.Action(ActionNames.Index, ControllerNames.ClassifyRunConfirmation, new { runId = Model.RunId }) })"
-/>
+<vc:user-nav back-link="@Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = Model.RunId })"/>
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">

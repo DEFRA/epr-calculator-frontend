@@ -72,10 +72,7 @@ public class RemoveClassificationController(
 
             if (result.StatusCode == HttpStatusCode.Created)
             {
-                return RedirectToAction(
-                    ActionNames.Index,
-                    ControllerNames.ClassifyRunConfirmation,
-                    new { model.RunId });
+                return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId = model.RunId });
             }
 
             logger.LogError("API did not return successful ({StatusCode})", result.StatusCode);

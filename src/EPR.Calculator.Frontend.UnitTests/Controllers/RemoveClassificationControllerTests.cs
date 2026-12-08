@@ -36,7 +36,7 @@ public class RemoveClassificationControllerTests
         {
             new Claim(ClaimTypes.Name, UserName)
         }));
-        httpContext.Request.Headers.Referer = $"https://localhost/{ControllerNames.CalculationRunDetails}/{RunId}";
+        httpContext.Request.Headers.Referer = $"https://localhost/{ControllerNames.CalculationRunDetailsNew}/{RunId}";
 
         controller.ControllerContext = new ControllerContext
         {
@@ -132,7 +132,7 @@ public class RemoveClassificationControllerTests
     }
 
     [TestMethod]
-    public async Task Submit_WhenTestRunSelectedAndApiReturnsCreated_RedirectsToClassifyRunConfirmation()
+    public async Task Submit_WhenTestRunSelectedAndApiReturnsCreated_RedirectsToCalculationRunDetails()
     {
         // Arrange
         var model = BuildSubmitModel(RunClassification.Test);
@@ -146,12 +146,11 @@ public class RemoveClassificationControllerTests
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Created));
 
         // Act
-        var result = await controller.Submit(model) as RedirectToActionResult;
+        var result = await controller.Submit(model) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.ClassifyRunConfirmation, result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
         apiService.Verify(service => service.CallApi(
                 HttpMethod.Put,

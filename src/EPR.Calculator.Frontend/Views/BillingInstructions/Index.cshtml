@@ -37,10 +37,7 @@
     var errorLinkTarget = firstSelectable != null && !Model.HasEmptySearchError ? $"select-{firstSelectable.Id}" : "OrganisationId";
 }
 
-<vc:user-nav
-    back-link="@Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.RunId })"
-    allowed-back-links="@(new [] { Url.Action(ActionNames.Index, ControllerNames.ClassifyRunConfirmation, new { runId = Model.RunId }) })"
-/>
+<vc:user-nav back-link="@Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = Model.RunId })"/>
 
 <div>
     <div class="govuk-grid-row">
@@ -298,7 +295,7 @@
                     <p class="govuk-body">You can generate a draft billing file when all actionable instructions have a decision and at least one is accepted.</p>
                 }
                 <p class="govuk-body">
-                    <a href="@Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.RunId })" class="govuk-link govuk-link--no-visited-state">Back to calculation details</a>
+                    <a href="@Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = Model.RunId })" class="govuk-link govuk-link--no-visited-state">Back to calculation details</a>
                 </p>
             </div>
         </div>

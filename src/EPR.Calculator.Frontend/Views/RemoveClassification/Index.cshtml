@@ -6,10 +6,7 @@
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/js/common.js"></script>
 
-<vc:user-nav
-    back-link="@Url.Action(ActionNames.Index, ControllerNames.ClassifyRunConfirmation, new { runId = Model.RunId })"
-    allowed-back-links="@(new [] { Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.RunId }) })"
-/>
+<vc:user-nav back-link="@Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = Model.RunId })"/>
 
 
 <div class="govuk-grid-row">

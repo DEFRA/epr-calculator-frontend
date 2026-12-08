@@ -105,7 +105,7 @@ public class DashboardControllerTests
     }
 
     [TestMethod]
-    public async Task Index_WhenRunIsCompleted_ReturnsCompletedRunLink()
+    public async Task Index_WhenRunIsCompleted_ReturnsCalculationRunDetailsLink()
     {
         // Arrange
         var runId = 10;
@@ -131,7 +131,7 @@ public class DashboardControllerTests
 
         var calculation = model.Calculations.Single();
         Assert.AreEqual(
-            string.Format(ActionNames.CompletedRun, runId),
+            string.Format(ActionNames.CalculationRunDetails, runId),
             calculation.RunDetailLink);
     }
 

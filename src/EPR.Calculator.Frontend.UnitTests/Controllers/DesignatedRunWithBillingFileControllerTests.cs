@@ -163,7 +163,7 @@ public class DesignatedRunWithBillingFileControllerTests
     }
 
     [TestMethod]
-    public async Task GenerateDraftBillingFile_ApiSucceeds_RedirectsToRunOverview()
+    public async Task GenerateDraftBillingFile_ApiSucceeds_RedirectsToCalculationRunDetails()
     {
         // Arrange
         const int runId = 15;
@@ -189,9 +189,8 @@ public class DesignatedRunWithBillingFileControllerTests
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.RouteValues!["action"]);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.RouteValues["controller"]);
-        Assert.AreEqual(runId, result.RouteValues["runId"]);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
+        Assert.AreEqual(runId, result.RouteValues!["runId"]);
         Assert.AreEqual(HttpMethod.Put, capturedMethod);
         Assert.AreEqual($"v1/producerBillingInstructionsAccept/{runId}", capturedPath);
     }
