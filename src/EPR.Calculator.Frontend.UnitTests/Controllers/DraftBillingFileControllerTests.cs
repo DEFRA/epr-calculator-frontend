@@ -155,12 +155,11 @@ public class DraftBillingFileControllerTests
         });
 
         // Act
-        var result = await controller.Check(RunId, new DraftBillingFileJourneyModel()) as RedirectToActionResult;
+        var result = await controller.Check(RunId, new DraftBillingFileJourneyModel()) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
     }
 

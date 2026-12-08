@@ -48,7 +48,7 @@ public class SendBillingFileControllerTests
     }
 
     [TestMethod]
-    public async Task Index_BillingFileNotLatest_RedirectsToCalculationRunOverview()
+    public async Task Index_BillingFileNotLatest_RedirectsToCalculationRunDetails()
     {
         // Arrange
         const int runId = 123;
@@ -57,17 +57,16 @@ public class SendBillingFileControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index(runId) as RedirectToActionResult;
+        var result = await controller.Index(runId) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(runId, result.RouteValues!["runId"]);
     }
 
     [TestMethod]
-    public async Task Index_BillingFileShared_RedirectsToCompletedRun()
+    public async Task Index_BillingFileShared_RedirectsToCalculationRunDetails()
     {
         // Arrange
         const int runId = 124;
@@ -76,12 +75,11 @@ public class SendBillingFileControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Index(runId) as RedirectToActionResult;
+        var result = await controller.Index(runId) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(CommonUtil.GetControllerName(typeof(CompletedRunController)), result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(runId, result.RouteValues!["runId"]);
     }
 
@@ -193,7 +191,7 @@ public class SendBillingFileControllerTests
     }
 
     [TestMethod]
-    public async Task Submit_ApiUnprocessableEntityAndBillingFileNotLatest_RedirectsToCalculationRunOverview()
+    public async Task Submit_ApiUnprocessableEntityAndBillingFileNotLatest_RedirectsToCalculationRunDetails()
     {
         // Arrange
         const int runId = 43;
@@ -203,17 +201,16 @@ public class SendBillingFileControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Submit(CreateFormModel(runId, true)) as RedirectToActionResult;
+        var result = await controller.Submit(CreateFormModel(runId, true)) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(runId, result.RouteValues!["runId"]);
     }
 
     [TestMethod]
-    public async Task Submit_ApiUnprocessableEntityAndBillingFileShared_RedirectsToCompletedRun()
+    public async Task Submit_ApiUnprocessableEntityAndBillingFileShared_RedirectsToCalculationRunDetails()
     {
         // Arrange
         const int runId = 45;
@@ -223,12 +220,11 @@ public class SendBillingFileControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Submit(CreateFormModel(runId, true)) as RedirectToActionResult;
+        var result = await controller.Submit(CreateFormModel(runId, true)) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(CommonUtil.GetControllerName(typeof(CompletedRunController)), result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(runId, result.RouteValues!["runId"]);
     }
 

@@ -168,7 +168,7 @@ public class ClassifyingCalculationRunControllerTests
     }
 
     [TestMethod]
-    public async Task Submit_WhenApiReturnsCreated_RedirectsToClassifyRunConfirmation()
+    public async Task Submit_WhenApiReturnsCreated_RedirectsToCalculationRunDetails()
     {
         // Arrange
         var model = BuildSubmitModel();
@@ -185,12 +185,11 @@ public class ClassifyingCalculationRunControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.Submit(model) as RedirectToActionResult;
+        var result = await controller.Submit(model) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.ClassifyRunConfirmation, result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
         Assert.IsNotNull(capturedBody);
         Assert.AreEqual(RunId, capturedBody.RunId);

@@ -6,7 +6,7 @@
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/js/common.js"></script>
 
-<vc:user-nav back-link="@Url.Action("Index", "CalculationRunDetailsNew", new { runId = Model.RunId })"/>
+<vc:user-nav back-link="@Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = Model.RunId })"/>
 
 
 <div class="govuk-grid-row">

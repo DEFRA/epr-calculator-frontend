@@ -55,7 +55,7 @@ public class SetRunClassificationController(
             return RedirectToError();
         }
 
-        return RedirectToAction(ActionNames.Index, ControllerNames.ClassifyRunConfirmation, new { model.RunId });
+        return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId = model.RunId });
     }
 
     private async Task<SetRunClassificationViewModel?> CreateViewModel(int runId)
