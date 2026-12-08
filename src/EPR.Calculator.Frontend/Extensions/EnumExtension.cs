@@ -65,5 +65,36 @@ namespace EPR.Calculator.Frontend.Extensions
             // Fallback to the enum name
             return enumValue.ToString();
         }
+
+        /// <summary>
+        /// Retrieves the description from an enum value's Display attribute.
+        /// </summary>
+        /// <param name="enumValue">The enum value.</param>
+        /// <returns>The Display attribute's description, or an empty string if none is set.</returns>
+        public static string GetDisplayDescription(this Enum enumValue)
+        {
+            var memberInfo = enumValue.GetType().GetMember(enumValue.ToString()).FirstOrDefault();
+
+            return memberInfo?.GetCustomAttribute<DisplayAttribute>()?.GetDescription() ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Retrieves an enum's values ordered by their Display attribute's Order.
+        /// Values without an Order follow those that have one, in their declared numeric order.
+        /// </summary>
+        /// <typeparam name="TEnum">The enum type.</typeparam>
+        /// <returns>The enum's values in display order.</returns>
+        public static List<TEnum> GetValuesInDisplayOrder<TEnum>()
+            where TEnum : struct, Enum
+            => Enum.GetValues<TEnum>()
+                .OrderBy(value => GetDisplayOrder(value) ?? int.MaxValue)
+                .ToList();
+
+        private static int? GetDisplayOrder(Enum enumValue)
+            => enumValue.GetType()
+                .GetMember(enumValue.ToString())
+                .FirstOrDefault()?
+                .GetCustomAttribute<DisplayAttribute>()?
+                .GetOrder();
     }
 }

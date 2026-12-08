@@ -46,7 +46,6 @@ namespace EPR.Calculator.Frontend.Extensions
         {
             ARJourneySessionHelper.ClearAllFromSession(session);
             session.RemoveKeyIfExists(SessionConstants.IsSelectAll);
-            session.RemoveKeyIfExists(SessionConstants.IsSelectAllPage);
         }
     }
 }

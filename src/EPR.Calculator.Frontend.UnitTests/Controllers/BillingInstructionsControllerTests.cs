@@ -101,7 +101,6 @@ public class BillingInstructionsControllerTests
                     dto.Records[0].ProducerId == billingData.Records[0].ProducerId),
                 It.Is<BillingInstructionsIndexModel>(r =>
                     r.Page == request.Page && r.PageSize == request.PageSize),
-                false,
                 false),
             Times.Once);
     }
@@ -147,10 +146,6 @@ public class BillingInstructionsControllerTests
         Assert.IsTrue(named.IsSelected);
         Assert.IsTrue(unnamed.IsSelected);
         Assert.IsFalse(notSelected.IsSelected);
-
-        // Every record returned by the API (producer 123) is selected, so the page counts as selected.
-        Assert.IsTrue(viewModel.OrganisationSelections.SelectPage);
-        Assert.AreEqual("true", session.GetString(SessionConstants.IsSelectAllPage));
 
         Assert.AreEqual("Test Producer", ARJourneySessionHelper.GetNameFromSession(session, 123));
         Assert.IsNull(ARJourneySessionHelper.GetNameFromSession(session, 456));
@@ -242,77 +237,6 @@ public class BillingInstructionsControllerTests
         CollectionAssert.AreEqual(
             new[] { BillingStatus.Rejected },
             (List<BillingStatus>)result.RouteValues[nameof(BillingInstructionsIndexModel.BillingStatuses)]!);
-    }
-
-    [TestMethod]
-    public async Task SelectAllPage_WhenPageSelected_AddsProducerIdsToSessionAndRedirects()
-    {
-        // Arrange
-        ISession session = new MockHttpSession();
-        var controllerUnderTest = BuildController(HttpStatusCode.OK, CreateBillingData(), session);
-        var model = new BillingInstructionsSelectModel
-        {
-            RunId = RunId,
-            OrganisationSelections = new OrganisationSelectionsViewModel { SelectPage = true }
-        };
-
-        // Act
-        var result = await controllerUnderTest.SelectAllPage(model) as RedirectToRouteResult;
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
-        Assert.AreEqual(true.ToString(), session.GetString(SessionConstants.IsSelectAllPage));
-        Assert.AreEqual("true", session.GetString(SessionConstants.IsRedirected));
-
-        var stored = session.GetObject<IEnumerable<int>>(SessionConstants.ProducerIds);
-        Assert.IsNotNull(stored);
-        CollectionAssert.AreEquivalent(new List<int> { 123 }, stored.ToList());
-        Assert.AreEqual("Test Producer", ARJourneySessionHelper.GetNameFromSession(session, 123));
-    }
-
-    [TestMethod]
-    public async Task SelectAllPage_WhenProducerNameIsMissing_SelectsProducerWithoutStoringName()
-    {
-        // Arrange
-        ISession session = new MockHttpSession();
-        var controllerUnderTest = BuildController(HttpStatusCode.OK, CreateBillingData(producerName: null), session);
-        var model = new BillingInstructionsSelectModel
-        {
-            RunId = RunId,
-            OrganisationSelections = new OrganisationSelectionsViewModel { SelectPage = true }
-        };
-
-        // Act
-        await controllerUnderTest.SelectAllPage(model);
-
-        // Assert
-        var stored = session.GetObject<IEnumerable<int>>(SessionConstants.ProducerIds);
-        Assert.IsNotNull(stored);
-        CollectionAssert.AreEquivalent(new List<int> { 123 }, stored.ToList());
-        Assert.IsNull(ARJourneySessionHelper.GetNameFromSession(session, 123));
-    }
-
-    [TestMethod]
-    public async Task SelectAllPage_WhenPageDeselected_ClearsProducerIdsFromSession()
-    {
-        // Arrange
-        ISession session = new MockHttpSession();
-        session.SetObject(SessionConstants.ProducerIds, new List<int> { 123, 999 });
-        var controllerUnderTest = BuildController(HttpStatusCode.OK, CreateBillingData(), session);
-        var model = new BillingInstructionsSelectModel
-        {
-            RunId = RunId,
-            OrganisationSelections = new OrganisationSelectionsViewModel { SelectPage = false }
-        };
-
-        // Act
-        var result = await controllerUnderTest.SelectAllPage(model) as RedirectToRouteResult;
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual("False", session.GetString(SessionConstants.IsSelectAllPage));
-        Assert.IsNull(session.GetObject<IEnumerable<int>>(SessionConstants.ProducerIds));
     }
 
     [TestMethod]
@@ -468,8 +392,7 @@ public class BillingInstructionsControllerTests
     }
 
     private static ProducerBillingInstructionsResponseDto CreateBillingData(
-        int runId = RunId,
-        string? producerName = "Test Producer")
+        int runId = RunId)
     {
         return new ProducerBillingInstructionsResponseDto
         {
@@ -477,7 +400,7 @@ public class BillingInstructionsControllerTests
             [
                 new ProducerBillingInstructionsDto
                 {
-                    ProducerName = producerName,
+                    ProducerName = "Test Producer",
                     ProducerId = 123,
                     SuggestedBillingInstruction = "Initial",
                     SuggestedInvoiceAmount = 100.0m,
@@ -511,7 +434,11 @@ public class BillingInstructionsControllerTests
             SelectedRows = selectedRows ?? new List<Organisation>(),
             TablePaginationModel = new PaginationViewModel { Total = totalRecords },
             ProducerIds = producerIds,
-            TotalRecords = totalRecords
+            TotalRecords = totalRecords,
+            BillingInstructionOptions = [],
+            BillingStatusOptions = [],
+            BillingInstructionsDefinitionsDetails = new DefinitionsDetailsViewModel("", []),
+            BillingStatusDefinitionsDetails = new DefinitionsDetailsViewModel("", []),
         };
     }
 
@@ -521,7 +448,6 @@ public class BillingInstructionsControllerTests
             .Setup(m => m.MapToViewModel(
                 It.IsAny<ProducerBillingInstructionsResponseDto>(),
                 It.IsAny<BillingInstructionsIndexModel>(),
-                It.IsAny<bool>(),
                 It.IsAny<bool>()))
             .Returns(viewModel);
     }

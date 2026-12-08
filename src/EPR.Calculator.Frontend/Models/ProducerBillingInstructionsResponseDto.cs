@@ -38,6 +38,12 @@ public record ProducerBillingInstructionsResponseDto
     public int TotalPendingRecords { get; init; }
 
     /// <summary>
+    ///  Gets the total number of records with no status, i.e. those that cannot be accepted or rejected.
+    /// </summary>
+    [JsonPropertyName("totalNoStatusRecords")]
+    public int TotalNoStatusRecords { get; init; }
+
+    /// <summary>
     /// Gets the total number of records with No Action billing instruction.
     /// </summary>
     [JsonPropertyName("totalNoActionRecords")]
