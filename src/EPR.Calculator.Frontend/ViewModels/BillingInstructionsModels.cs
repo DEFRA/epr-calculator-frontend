@@ -22,6 +22,8 @@ public record BillingInstructionsViewModel
 
     public BillingDecisionSuccessViewModel? DecisionSuccess { get; set; }
     public bool HasNoSelectionError { get; set; }
+    public bool HasEmptySearchError { get; set; }
+    public string? InvalidOrganisationId { get; set; }
 }
 
 public record BillingInstructionsSelectModel : BillingInstructionsIndexModel

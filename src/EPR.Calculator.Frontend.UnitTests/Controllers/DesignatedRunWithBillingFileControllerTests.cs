@@ -72,6 +72,25 @@ public class DesignatedRunWithBillingFileControllerTests
     }
 
     [TestMethod]
+    public async Task Index_NoDraftBillingFileStarted_RedirectsToDesignatedRun()
+    {
+        // Arrange
+        const int runId = 8;
+        apiService
+            .Setup(service => service.GetCalculatorRun(runId))
+            .ReturnsAsync(CreateCalculatorRun(runId) with { BillingRunStatus = BillingRunStatus.None, BillingFile = null });
+
+        // Act
+        var result = await controller.Index(runId) as RedirectToActionResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ActionNames.Index, result.ActionName);
+        Assert.AreEqual(ControllerNames.ClassifyRunConfirmation, result.ControllerName);
+        Assert.AreEqual(runId, result.RouteValues!["runId"]);
+    }
+
+    [TestMethod]
     public async Task Index_UserNameMissing_UsesUnknownUser()
     {
         // Arrange
