@@ -3,6 +3,7 @@ using System.Text.Json;
 using EPR.Calculator.Frontend.Converters;
 using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Models;
+using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Identity.Client;
 using Microsoft.Identity.Web;
@@ -17,6 +18,7 @@ public interface IEprCalculatorApiService
     Task<CalculatorRunsPageDto> FindCalculatorRuns(RelativeYear relativeYear, int page, int pageSize, CalculatorRunsSort sort);
     Task<List<RelativeYear>> FindRelativeYears();
     Task DeleteCalculatorRun(int runId);
+    Task<BillingDecisionsViewModel> GetBillingDecisions(int runId);
 
     Task<T?> Get<T>(string relativePath, IDictionary<string, string?>? queryParams = null, CancellationToken cancellationToken = default)
         where T : class;
@@ -125,6 +127,20 @@ public class EprCalculatorApiService(
     {
         var response = await CallApi(HttpMethod.Delete, $"v1/calculatorRuns/{runId}");
         response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<BillingDecisionsViewModel> GetBillingDecisions(int runId)
+    {
+        // The totals are for the whole run whatever the page and filters, so one record is enough.
+        var response = await CallApi(
+            HttpMethod.Post,
+            $"v1/producerBillingInstructions/{runId}",
+            body: new ProducerBillingInstructionsRequestDto { SearchQuery = new(), PageNumber = 1, PageSize = 1 });
+        response.EnsureSuccessStatusCode();
+
+        var billingData = await response.Content.ReadFromJsonAsync<ProducerBillingInstructionsResponseDto>(SerializerOptions);
+
+        return BillingDecisionsViewModel.From(billingData!);
     }
 
     public async Task<T?> Get<T>(
