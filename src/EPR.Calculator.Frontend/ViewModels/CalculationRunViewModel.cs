@@ -39,7 +39,7 @@ public record CalculationRunViewModel
     }
 
     public string RunDetailLink =>
-        CalculationRunDetailsPage.GetControllerName(Run) is null
-            ? ""
-            : string.Format(ActionNames.CalculationRunDetails, Run.RunId);
+        IsRunning || CalculationRunDetailsPage.GetControllerName(Run) is not null
+            ? string.Format(ActionNames.CalculationRunDetails, Run.RunId)
+            : "";
 }

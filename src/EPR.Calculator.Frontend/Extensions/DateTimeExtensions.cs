@@ -34,6 +34,12 @@ public static class DateTimeExtensions
         }
 
         [ExcludeFromCodeCoverage]
+        public HtmlString DisplayAsLongDateAtTime()
+        {
+            return new(dt.ToLondonTime().ToString("d MMMM yyyy 'at' HH:mm"));
+        }
+
+        [ExcludeFromCodeCoverage]
         public HtmlString DisplayAsTimeOnDate()
         {
             return new(dt.ToLondonTime().ToString("HH:mm 'on' d MMMM yyyy"));
