@@ -1,9 +1,7 @@
-﻿using System.Net;
-using System.Security.Claims;
-using AutoFixture;
-using EPR.Calculator.Frontend.Constants;
+﻿using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Controllers;
 using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Extensions;
 using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
@@ -19,272 +17,282 @@ namespace EPR.Calculator.Frontend.UnitTests.Controllers;
 [TestClass]
 public class AcceptRejectConfirmationControllerTests
 {
+    private const int RunId = 345;
+    private const string RunName = "October recalculation";
+    private const string Reason = "Invalid billing data";
+
     private Mock<IEprCalculatorApiService> apiService = null!;
-    private Fixture fixture = null!;
+    private Mock<IBillingDecisionService> decisionService = null!;
     private DefaultHttpContext httpContext = null!;
 
     [TestInitialize]
     public void TestInitialize()
     {
-        fixture = new Fixture();
         apiService = new Mock<IEprCalculatorApiService>();
-        httpContext = new DefaultHttpContext
-        {
-            Session = new MockHttpSession(),
-            User = new ClaimsPrincipal(new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.Name, "Test User")
-            ]))
-        };
+        apiService
+            .Setup(service => service.GetCalculatorRun(RunId))
+            .ReturnsAsync(new CalculatorRunDto { RunId = RunId, RunName = RunName, RelativeYear = new RelativeYear(2026) });
+        decisionService = new Mock<IBillingDecisionService>();
+        SetupDecisionSaved(true);
+        httpContext = new DefaultHttpContext { Session = new MockHttpSession() };
+        ARJourneySessionHelper.AddToSession(httpContext.Session, [11, 22, 33]);
+        httpContext.Session.SetString(SessionConstants.RejectionReason, Reason);
     }
 
     [TestMethod]
-    public async Task IndexAsync_InvalidCalculationRunId_RedirectsToStandardError()
+    public async Task IndexAsync_WithSelectionAndReason_ReturnsConfirmationViewDescribingTheRejection()
     {
-        // Arrange
-        var controller = BuildController();
-
         // Act
-        var result = await controller.IndexAsync(0) as RedirectToActionResult;
+        var result = await BuildController().IndexAsync(RunId) as ViewResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual("Index", result.ActionName);
-        Assert.AreEqual("StandardError", result.ControllerName);
+        Assert.AreEqual(ViewNames.AcceptRejectConfirmationIndex, result.ViewName);
+        Assert.AreEqual(
+            new RejectionViewModel
+            {
+                RunId = RunId,
+                RunName = RunName,
+                RelativeYear = new RelativeYear(2026),
+                OrganisationCount = 3,
+                Reason = Reason
+            },
+            result.Model);
+    }
+
+    [TestMethod]
+    public async Task IndexAsync_WhenNothingSelected_RedirectsToBillingInstructionsWithoutError()
+    {
+        // Arrange
+        ARJourneySessionHelper.ClearAllFromSession(httpContext.Session);
+
+        // Act
+        var result = await BuildController().IndexAsync(RunId) as RedirectToRouteResult;
+
+        // Assert
+        AssertRedirectsToBillingInstructions(result);
+        Assert.IsFalse(httpContext.Session.GetBooleanFlag(SessionConstants.NoSelectionError));
+    }
+
+    [TestMethod]
+    public async Task IndexAsync_WhenNoReasonGiven_RedirectsToReasonForRejection()
+    {
+        // Arrange
+        httpContext.Session.Remove(SessionConstants.RejectionReason);
+
+        // Act
+        var result = await BuildController().IndexAsync(RunId) as RedirectToActionResult;
+
+        // Assert
+        AssertRedirectsToReasonForRejection(result);
     }
 
     [TestMethod]
     public async Task IndexAsync_RunNotFound_RedirectsToStandardError()
     {
         // Arrange
-        var runId = Math.Abs(fixture.Create<int>()) + 1;
-        apiService.Setup(service => service.GetCalculatorRun(runId)).ReturnsAsync((CalculatorRunDto?)null);
-        var controller = BuildController();
+        apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync((CalculatorRunDto?)null);
 
         // Act
-        var result = await controller.IndexAsync(runId) as RedirectToActionResult;
+        var result = await BuildController().IndexAsync(RunId) as RedirectToActionResult;
 
         // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual("Index", result.ActionName);
-        Assert.AreEqual("StandardError", result.ControllerName);
+        AssertRedirectsToStandardError(result);
     }
 
     [TestMethod]
-    public async Task IndexAsync_ValidRunId_ReturnsViewWithExpectedModel()
+    public async Task Submit_WhenSaved_RejectsSelectionWithReasonAndRedirectsToSuccess()
     {
-        // Arrange
-        var runId = Math.Abs(fixture.Create<int>()) + 1;
-        var runName = fixture.Create<string>();
-        apiService.Setup(service => service.GetCalculatorRun(runId))
-            .ReturnsAsync(new CalculatorRunDto { RunId = runId, RunName = runName });
-        var controller = BuildController();
-
         // Act
-        var result = await controller.IndexAsync(runId) as ViewResult;
+        var result = await BuildController().Submit(RunId) as RedirectToActionResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ViewNames.AcceptRejectConfirmationIndex, result.ViewName);
-
-        var model = result.Model as AcceptRejectConfirmationViewModel;
-        Assert.IsNotNull(model);
-        Assert.AreEqual(runId, model.RunId);
-        Assert.AreEqual(runName, model.RunName);
-        Assert.AreEqual(BillingStatus.Accepted, model.Status);
+        Assert.AreEqual(nameof(AcceptRejectConfirmationController.Success), result.ActionName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        decisionService.Verify(
+            service => service.SaveAsync(
+                RunId,
+                It.Is<IEnumerable<int>>(ids => ids.OrderBy(id => id).SequenceEqual(new[] { 11, 22, 33 })),
+                BillingStatus.Rejected,
+                Reason),
+            Times.Once);
     }
 
     [TestMethod]
-    public async Task Submit_InvalidModelStateWithApproveDataError_ReturnsViewAndAddsSummaryError()
+    public async Task Submit_WhenSaved_ClearsSelectionAndReasonAndRecordsSuccessForTheRun()
     {
-        // Arrange
-        var runId = Math.Abs(fixture.Create<int>()) + 1;
-        var runName = fixture.Create<string>();
-        apiService.Setup(service => service.GetCalculatorRun(runId))
-            .ReturnsAsync(new CalculatorRunDto { RunId = runId, RunName = runName });
-        var controller = BuildController();
-        var model = BuildModel(runId, approveData: null);
-        controller.ModelState.AddModelError(nameof(model.ApproveData), "ApproveData is required");
-
         // Act
-        var result = await controller.Submit(model) as ViewResult;
+        await BuildController().Submit(RunId);
 
         // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ViewNames.AcceptRejectConfirmationIndex, result.ViewName);
-
-        var resultModel = result.Model as AcceptRejectConfirmationViewModel;
-        Assert.IsNotNull(resultModel);
-        Assert.AreEqual(runId, resultModel.RunId);
-        Assert.AreEqual(runName, resultModel.RunName);
-        Assert.IsTrue(controller.ModelState.ContainsKey($"Summary_{nameof(model.ApproveData)}"));
-        Assert.AreEqual(
-            ErrorMessages.AcceptRejectConfirmationApproveDataRequiredSummary,
-            controller.ModelState[$"Summary_{nameof(model.ApproveData)}"]!.Errors.First().ErrorMessage);
-        apiService.Verify(service => service.CallApi(
-            It.IsAny<HttpMethod>(),
-            It.IsAny<string>(),
-            It.IsAny<IDictionary<string, string?>>(),
-            It.IsAny<object>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [TestMethod]
-    public async Task Submit_InvalidModelStateWithRejectedStatus_PreservesStatusAndReasonOnRedisplay()
-    {
-        // Arrange
-        var runId = Math.Abs(fixture.Create<int>()) + 1;
-        var runName = fixture.Create<string>();
-        var reason = fixture.Create<string>();
-        apiService.Setup(service => service.GetCalculatorRun(runId))
-            .ReturnsAsync(new CalculatorRunDto { RunId = runId, RunName = runName });
-        var controller = BuildController();
-        var model = BuildModel(runId, BillingStatus.Rejected, null, reason);
-        controller.ModelState.AddModelError(nameof(model.ApproveData), "ApproveData is required");
-
-        // Act
-        var result = await controller.Submit(model) as ViewResult;
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ViewNames.AcceptRejectConfirmationIndex, result.ViewName);
-
-        var resultModel = result.Model as AcceptRejectConfirmationViewModel;
-        Assert.IsNotNull(resultModel);
-        Assert.AreEqual(runId, resultModel.RunId);
-        Assert.AreEqual(runName, resultModel.RunName);
-        Assert.AreEqual(BillingStatus.Rejected, resultModel.Status);
-        Assert.AreEqual(reason, resultModel.Reason);
-    }
-
-    [TestMethod]
-    public async Task Submit_ApproveDataFalse_RedirectsWithoutCallingApiOrClearingSelectedOrganisations()
-    {
-        // Arrange
-        var runId = Math.Abs(fixture.Create<int>()) + 1;
-        var selectedOrganisationIds = new[] { 10, 20, 30 };
-        SeedSelectedOrganisations(selectedOrganisationIds);
-        var controller = BuildController();
-        var model = BuildModel(runId, approveData: false);
-
-        // Act
-        var result = await controller.Submit(model) as RedirectToActionResult;
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.BillingInstructionsController, result.ControllerName);
-        Assert.AreEqual(runId, result.RouteValues!["runId"]);
-        CollectionAssert.AreEquivalent(
-            selectedOrganisationIds,
-            ARJourneySessionHelper.GetFromSession(httpContext.Session).ToArray());
-        apiService.Verify(service => service.CallApi(
-            It.IsAny<HttpMethod>(),
-            It.IsAny<string>(),
-            It.IsAny<IDictionary<string, string?>>(),
-            It.IsAny<object>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [TestMethod]
-    public async Task Submit_ApproveDataTrue_CallsApiWithExpectedPayloadAndClearsSession()
-    {
-        // Arrange
-        var runId = Math.Abs(fixture.Create<int>()) + 1;
-        var selectedOrganisationIds = new[] { 11, 22, 33 };
-        SeedSelectedOrganisations(selectedOrganisationIds);
-        var model = BuildModel(runId, BillingStatus.Rejected, true, "Invalid billing data");
-        HttpMethod? actualMethod = null;
-        string? actualRelativePath = null;
-        ProducerBillingInstructionsHttpPutRequestDto? actualBody = null;
-        apiService.Setup(service => service.CallApi(
-                It.IsAny<HttpMethod>(),
-                It.IsAny<string>(),
-                It.IsAny<IDictionary<string, string?>>(),
-                It.IsAny<object>(),
-                It.IsAny<CancellationToken>()))
-            .Callback<HttpMethod, string, IDictionary<string, string?>?, object?, CancellationToken>((method, path, _, body, _) =>
-            {
-                actualMethod = method;
-                actualRelativePath = path;
-                actualBody = body as ProducerBillingInstructionsHttpPutRequestDto;
-            })
-            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.OK));
-        var controller = BuildController();
-
-        // Act
-        var result = await controller.Submit(model) as RedirectToActionResult;
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.BillingInstructionsController, result.ControllerName);
-        Assert.AreEqual(runId, result.RouteValues!["runId"]);
-        Assert.AreEqual(HttpMethod.Put, actualMethod);
-        Assert.AreEqual($"v2/producerBillingInstructions/{runId}", actualRelativePath);
-        Assert.IsNotNull(actualBody);
-        CollectionAssert.AreEquivalent(selectedOrganisationIds, actualBody.OrganisationIds.ToArray());
-        Assert.AreEqual(BillingStatus.Rejected.ToString(), actualBody.Status);
-        Assert.AreEqual("Invalid billing data", actualBody.ReasonForRejection);
         Assert.AreEqual(0, ARJourneySessionHelper.GetFromSession(httpContext.Session).Count);
-        apiService.Verify(service => service.CallApi(
-            It.IsAny<HttpMethod>(),
-            It.IsAny<string>(),
-            It.IsAny<IDictionary<string, string?>>(),
-            It.IsAny<object>(),
-            It.IsAny<CancellationToken>()), Times.Once);
+        Assert.IsNull(httpContext.Session.GetString(SessionConstants.RejectionReason));
+        Assert.AreEqual(
+            new BillingDecisionSuccessViewModel { RunId = RunId, Status = BillingStatus.Rejected, Count = 3 },
+            httpContext.Session.GetObject<BillingDecisionSuccessViewModel>(SessionConstants.BillingDecisionSuccess));
     }
 
     [TestMethod]
-    public async Task Submit_ApiFailure_RedirectsToError()
+    public async Task Submit_WhenSaveFails_RedirectsToErrorAndKeepsSelectionAndReason()
     {
         // Arrange
-        var runId = Math.Abs(fixture.Create<int>()) + 1;
-        var selectedOrganisationIds = new[] { 100, 200 };
-        SeedSelectedOrganisations(selectedOrganisationIds);
-        var model = BuildModel(runId, approveData: true);
-        apiService.Setup(service => service.CallApi(
-                It.IsAny<HttpMethod>(),
-                It.IsAny<string>(),
-                It.IsAny<IDictionary<string, string?>>(),
-                It.IsAny<object>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.BadRequest));
-        var controller = BuildController();
+        SetupDecisionSaved(false);
 
         // Act
-        var result = await controller.Submit(model) as RedirectToActionResult;
+        var result = await BuildController().Submit(RunId) as RedirectToActionResult;
 
         // Assert
+        AssertRedirectsToStandardError(result);
+        CollectionAssert.AreEquivalent(new[] { 11, 22, 33 }, ARJourneySessionHelper.GetFromSession(httpContext.Session).ToArray());
+        Assert.AreEqual(Reason, httpContext.Session.GetString(SessionConstants.RejectionReason));
+        Assert.IsFalse(httpContext.Session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
+    }
+
+    [TestMethod]
+    public async Task Submit_WhenNothingSelected_RedirectsWithNoSelectionErrorWithoutSaving()
+    {
+        // Arrange
+        ARJourneySessionHelper.ClearAllFromSession(httpContext.Session);
+
+        // Act
+        var result = await BuildController().Submit(RunId) as RedirectToRouteResult;
+
+        // Assert
+        AssertRedirectsToBillingInstructions(result);
+        Assert.IsTrue(httpContext.Session.GetBooleanFlag(SessionConstants.NoSelectionError));
+        VerifyNothingSaved();
+    }
+
+    [TestMethod]
+    public async Task Submit_WhenNoReasonGiven_RedirectsToReasonForRejectionWithoutSaving()
+    {
+        // Arrange
+        httpContext.Session.Remove(SessionConstants.RejectionReason);
+
+        // Act
+        var result = await BuildController().Submit(RunId) as RedirectToActionResult;
+
+        // Assert
+        AssertRedirectsToReasonForRejection(result);
+        VerifyNothingSaved();
+    }
+
+    [TestMethod]
+    public void Success_WhenRejectionRecordedForTheRun_ShowsHowManyOrganisationsWereRejectedAndKeepsItForTheBanner()
+    {
+        // Arrange
+        RecordSuccessFor(RunId);
+
+        // Act
+        var result = BuildController().Success(RunId) as ViewResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ViewNames.RejectionSuccess, result.ViewName);
+        var model = result.Model as RejectionSuccessViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(RunId, model.RunId);
+        Assert.AreEqual("3,705 organisations", model.OrganisationCountText);
+        Assert.IsTrue(httpContext.Session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
+    }
+
+    [TestMethod]
+    public void Success_WhenNoRejectionRecorded_RedirectsToBillingInstructions()
+    {
+        // Act
+        var result = BuildController().Success(RunId) as RedirectToRouteResult;
+
+        // Assert
+        AssertRedirectsToBillingInstructions(result);
+    }
+
+    [TestMethod]
+    public void Success_WhenRejectionRecordedForAnotherRun_RedirectsToBillingInstructions()
+    {
+        // Arrange
+        RecordSuccessFor(RunId + 1);
+
+        // Act
+        var result = BuildController().Success(RunId) as RedirectToRouteResult;
+
+        // Assert
+        AssertRedirectsToBillingInstructions(result);
+    }
+
+    [TestMethod]
+    public void Done_RemovesRecordedSuccessAndRedirectsToBillingInstructions()
+    {
+        // Arrange
+        RecordSuccessFor(RunId);
+
+        // Act
+        var result = BuildController().Done(RunId)as RedirectToActionResult;
+
+        // Assert
+        AssertRedirectsToDesignatedRunWithBillingFileController(result);
+        Assert.IsFalse(httpContext.Session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
+    }
+
+    private void RecordSuccessFor(int runId)
+    {
+        httpContext.Session.SetObject(
+            SessionConstants.BillingDecisionSuccess,
+            new BillingDecisionSuccessViewModel { RunId = runId, Status = BillingStatus.Rejected, Count = 3705 });
+    }
+
+    private void SetupDecisionSaved(bool saved)
+    {
+        decisionService
+            .Setup(service => service.SaveAsync(It.IsAny<int>(), It.IsAny<IEnumerable<int>>(), It.IsAny<BillingStatus>(), It.IsAny<string?>()))
+            .ReturnsAsync(saved);
+    }
+
+    private void VerifyNothingSaved()
+    {
+        decisionService.Verify(
+            service => service.SaveAsync(It.IsAny<int>(), It.IsAny<IEnumerable<int>>(), It.IsAny<BillingStatus>(), It.IsAny<string?>()),
+            Times.Never);
+    }
+
+    private static void AssertRedirectsToStandardError(RedirectToActionResult? result)
+    {
         Assert.IsNotNull(result);
         Assert.AreEqual("Index", result.ActionName);
         Assert.AreEqual("StandardError", result.ControllerName);
     }
 
-    private void SeedSelectedOrganisations(IEnumerable<int> organisationIds)
+    private static void AssertRedirectsToReasonForRejection(RedirectToActionResult? result)
     {
-        ARJourneySessionHelper.AddToSession(httpContext.Session, organisationIds);
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ActionNames.Index, result.ActionName);
+        Assert.AreEqual(ControllerNames.ReasonForRejectionController, result.ControllerName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
     }
 
-    private static AcceptRejectConfirmationFormModel BuildModel(
-        int runId,
-        BillingStatus status = BillingStatus.Accepted,
-        bool? approveData = true,
-        string? reason = null)
+    private static void AssertRedirectsToBillingInstructions(RedirectToRouteResult? result)
     {
-        return new AcceptRejectConfirmationFormModel
-        {
-            RunId = runId,
-            Status = status,
-            ApproveData = approveData,
-            Reason = reason
-        };
+        Assert.IsNotNull(result);
+        Assert.AreEqual(RouteNames.BillingInstructionsIndex, result.RouteName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+    }
+
+    private static void AssertRedirectsToDesignatedRunWithBillingFileController(RedirectToActionResult? result)
+    {
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ActionNames.Index, result.ActionName);
+        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.ControllerName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
     }
 
     private AcceptRejectConfirmationController BuildController()
     {
-        var controller = new AcceptRejectConfirmationController(apiService.Object, new Mock<ILogger<AcceptRejectConfirmationController>>().Object);
-        controller.ControllerContext.HttpContext = httpContext;
-        return controller;
+        return new AcceptRejectConfirmationController(
+            apiService.Object,
+            decisionService.Object,
+            new Mock<ILogger<AcceptRejectConfirmationController>>().Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext }
+        };
     }
 }

@@ -1,67 +1,70 @@
-﻿@using EPR.Calculator.Frontend.Helpers;
-@using EPR.Calculator.Frontend.Controllers;
-@model AcceptRejectConfirmationViewModel
-
-<vc:user-nav back-link="@Url.Action("Index", "BillingInstructions", new { runId = Model.RunId })"/>
+﻿@model RejectionViewModel
 
 @{
-    var approveDataHasError = ViewData.ModelState.ContainsKey(nameof(Model.ApproveData)) &&
-                              ViewData.ModelState[nameof(Model.ApproveData)]?.Errors?.Count > 0;
-    var formGroupClass = "govuk-form-group" + (approveDataHasError ? " govuk-form-group--error" : "");
+    var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId = Model.RunId });
+    var reasonForRejectionUrl = Url.Action(ActionNames.Index, ControllerNames.ReasonForRejectionController, new { runId = Model.RunId });
+    var organisationNoun = Model.OrganisationCount == 1 ? "organisation" : "organisations";
 }
 
-@using (Html.BeginForm(ActionNames.Submit, CommonUtil.GetControllerName(typeof(AcceptRejectConfirmationController)), FormMethod.Post))
-{
-    @Html.AntiForgeryToken()
-    @Html.HiddenFor(m => m.RunId)
-    @Html.HiddenFor(m => m.Status)
-    @Html.HiddenFor(m => m.Reason)
+<vc:user-nav back-link="@reasonForRejectionUrl"/>
 
-    <!-- Error Summary -->
-    @if (ViewData.ModelState[$"Summary_{nameof(Model.ApproveData)}"]?.Errors.Count > 0)
-    {
-        var summaryError = ViewData.ModelState[$"Summary_{nameof(Model.ApproveData)}"]?.Errors.First().ErrorMessage;
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+        <span class="govuk-caption-xl">Financial year @Model.RelativeYear.ToFinancialYear()</span>
+        <h1 class="govuk-heading-xl govuk-!-margin-bottom-6">Are you sure you want to reject these billing instructions?</h1>
+        <p class="govuk-body">Check the selected @organisationNoun and your reason before you confirm.</p>
 
-        <div class="govuk-error-summary" role="alert">
-            <h2 class="govuk-error-summary__title">There is a problem</h2>
-            <ul class="govuk-list govuk-error-summary__list">
-                <li><a href="#ApproveData">@summaryError</a></li>
-            </ul>
-        </div>
-    }
-
-    <div class="@formGroupClass">
-        <span class="govuk-caption-xl">@Model.RunName</span>
-        <fieldset class="govuk-fieldset" aria-describedby="ApproveData-error">
-            <legend class="govuk-fieldset__legend govuk-fieldset__legend--l">
-                <h1 class="govuk-fieldset__heading">
-                    Are you sure you want to @Model.AcceptRejectConfirmationText all selected billing instructions?
-                </h1>
-            </legend>
-            @if (approveDataHasError)
-            {
-                <span id="ApproveData-error" class="govuk-error-message">
-                    <span class="govuk-visually-hidden">Error:</span>
-                    @ViewData.ModelState[nameof(Model.ApproveData)]?.Errors.First().ErrorMessage
-                </span>
-            }
-            <div class="govuk-radios" data-module="govuk-radios">
-                <div class="govuk-radios__item">
-                    <input class="govuk-radios__input" id="ApproveData" name="ApproveData" type="radio" value="true" @(Model.ApproveData == true ? "checked" : "")>
-                    <label class="govuk-label govuk-radios__label" for="ApproveData">
-                        Yes
-                    </label>
-                </div>
-                <div class="govuk-radios__item">
-                    <input class="govuk-radios__input" id="radio-no" name="ApproveData" type="radio" value="false" @(Model.ApproveData == false ? "checked" : "")>
-                    <label class="govuk-label govuk-radios__label" for="radio-no">
-                        No
-                    </label>
-                </div>
+        <dl class="govuk-summary-list">
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Organisations</dt>
+                <dd class="govuk-summary-list__value">@Model.OrganisationCountText</dd>
+                <dd class="govuk-summary-list__actions">
+                    <a class="govuk-link govuk-link--no-visited-state" href="@billingInstructionsUrl">
+                        Change<span class="govuk-visually-hidden"> organisations</span>
+                    </a>
+                </dd>
             </div>
-        </fieldset>
+            <div class="govuk-summary-list__row govuk-summary-list__row--no-actions">
+                <dt class="govuk-summary-list__key">Run name</dt>
+                <dd class="govuk-summary-list__value">@Model.RunName</dd>
+            </div>
+            <div class="govuk-summary-list__row govuk-summary-list__row--no-actions">
+                <dt class="govuk-summary-list__key">Run ID</dt>
+                <dd class="govuk-summary-list__value">@Model.RunId</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Reason for rejection</dt>
+                <dd class="govuk-summary-list__value govuk-!-text-break-word">@Model.Reason</dd>
+                <dd class="govuk-summary-list__actions">
+                    <a class="govuk-link govuk-link--no-visited-state" href="@reasonForRejectionUrl">
+                        Change<span class="govuk-visually-hidden"> reason for rejection</span>
+                    </a>
+                </dd>
+            </div>
+        </dl>
+
+        <p class="govuk-body">Their billing instructions will be marked as rejected in the draft billing file and will not be sent to the Financial Services Supplier (FSS).</p>
+
+        @using (Html.BeginForm(ActionNames.Submit, ControllerNames.AcceptRejectConfirmationController, new { runId = Model.RunId }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="govuk-button-group">
+                <button type="submit" class="govuk-button" data-module="govuk-button" data-prevent-double-click="true" id="confirm-rejection-btn">
+                    Confirm rejection
+                </button>
+                <a href="@billingInstructionsUrl" class="govuk-link govuk-link--no-visited-state">Cancel</a>
+            </div>
+        }
     </div>
-    <button type="Submit" class="govuk-button" data-module="govuk-button">
-        Continue
-    </button>
-}
+</div>
+
+<script type="text/javascript" nonce="@Context.Items["CspNonce"]">
+    // Stops a second click while a slow rejection is still being saved.
+    // The browser can restore this page from its back/forward cache, so re-enable the button then.
+    const confirmRejectionButton = document.getElementById("confirm-rejection-btn");
+    confirmRejectionButton.form.addEventListener("submit", () => confirmRejectionButton.disabled = true);
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) confirmRejectionButton.disabled = false;
+    });
+</script>
