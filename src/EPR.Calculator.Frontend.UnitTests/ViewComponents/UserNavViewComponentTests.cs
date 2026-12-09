@@ -104,6 +104,22 @@ public class UserNavViewComponentTests
     }
 
     [TestMethod]
+    public void Invoke_WhenBreadcrumbsProvided_SetsThemInPlaceOfTheBackLink()
+    {
+        // Arrange
+        SetReferer("https://example.local/dashboard");
+        Breadcrumb[] breadcrumbs = [new("Dashboard", "/dashboard"), new("Current page")];
+
+        // Act
+        var result = component.Invoke("/dashboard", breadcrumbs: breadcrumbs);
+        var model = GetModel(result);
+
+        // Assert
+        CollectionAssert.AreEqual(breadcrumbs, model.Breadcrumbs.ToArray());
+        Assert.IsNull(model.BackLinkUrl);
+    }
+
+    [TestMethod]
     public void Invoke_WhenLocalReferrerMatchesAllowedPath_UsesReferrerIncludingQueryString()
     {
         // Arrange

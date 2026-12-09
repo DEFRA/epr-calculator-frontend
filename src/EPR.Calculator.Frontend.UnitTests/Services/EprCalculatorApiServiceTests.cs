@@ -6,6 +6,7 @@ using System.Text.Json;
 using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
+using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -190,6 +191,42 @@ public class EprCalculatorApiServiceTests
         Assert.IsNotNull(_messageHandler.LastRequest);
         Assert.AreEqual(HttpMethod.Delete, _messageHandler.LastRequest!.Method);
         Assert.AreEqual("/v1/calculatorRuns/78", _messageHandler.LastRequest.RequestUri?.AbsolutePath);
+    }
+
+    [TestMethod]
+    public async Task GetBillingDecisions_AsksForOneRecordWithASearchQuery_AndReturnsTheRunTotals()
+    {
+        // Arrange
+        string? body = null;
+        _messageHandler.ResponseFactory = request =>
+        {
+            body = request.Content!.ReadAsStringAsync().Result;
+            return JsonResponse(HttpStatusCode.OK, new ProducerBillingInstructionsResponseDto
+            {
+                TotalAcceptedRecords = 3, TotalRejectedRecords = 2, TotalNoactionRecords = 1, TotalPendingRecords = 4
+            });
+        };
+
+        // Act
+        var decisions = await _service.GetBillingDecisions(78);
+
+        // Assert
+        Assert.AreEqual(HttpMethod.Post, _messageHandler.LastRequest!.Method);
+        Assert.AreEqual("/v1/producerBillingInstructions/78", _messageHandler.LastRequest.RequestUri?.AbsolutePath);
+        using var json = JsonDocument.Parse(body!);
+        Assert.AreEqual(JsonValueKind.Object, json.RootElement.GetProperty("searchQuery").ValueKind);
+        Assert.AreEqual(1, json.RootElement.GetProperty("pageSize").GetInt32());
+        Assert.AreEqual(new BillingDecisionsViewModel { Accepted = 3, Rejected = 2, NoAction = 1, Pending = 4 }, decisions);
+    }
+
+    [TestMethod]
+    public async Task GetBillingDecisions_Throws_WhenApiReturnsFailure()
+    {
+        // Arrange
+        _messageHandler.ResponseFactory = _ => new HttpResponseMessage(HttpStatusCode.InternalServerError);
+
+        // Act & Assert
+        await Assert.ThrowsExceptionAsync<HttpRequestException>(() => _service.GetBillingDecisions(78));
     }
 
     [TestMethod]

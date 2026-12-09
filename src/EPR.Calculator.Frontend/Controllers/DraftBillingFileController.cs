@@ -5,7 +5,6 @@ using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Identity.Web;
-using Newtonsoft.Json;
 
 namespace EPR.Calculator.Frontend.Controllers;
 
@@ -88,15 +87,6 @@ public class DraftBillingFileController(
         var run = await eprCalculatorApiService.GetCalculatorRun(runId)
                   ?? throw new InvalidOperationException($"No run details found for run {runId}.");
 
-        // The totals are for the whole run whatever the page and filters, so one record is enough.
-        var response = await eprCalculatorApiService.CallApi(
-            HttpMethod.Post,
-            $"v1/producerBillingInstructions/{runId}",
-            body: new ProducerBillingInstructionsRequestDto { SearchQuery = new(), PageNumber = 1, PageSize = 1 });
-        response.EnsureSuccessStatusCode();
-
-        var billingData = JsonConvert.DeserializeObject<ProducerBillingInstructionsResponseDto>(await response.Content.ReadAsStringAsync())!;
-
-        return (run, BillingDecisionsViewModel.From(billingData));
+        return (run, await eprCalculatorApiService.GetBillingDecisions(runId));
     }
 }
