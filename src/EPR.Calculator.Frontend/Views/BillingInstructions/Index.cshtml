@@ -282,7 +282,11 @@
         <div class="govuk-grid-row">
             <div class="govuk-grid-column-two-thirds">
                 <h2 class="govuk-heading-l">Generate draft billing file</h2>
-                @if (Model.StatusCounts.GetValueOrDefault(BillingStatus.Pending) == 0 && Model.StatusCounts.GetValueOrDefault(BillingStatus.Accepted) > 0)
+                @if (Model.IsDraftBillingFileUpToDate)
+                {
+                    <p class="govuk-body">The draft billing file is up to date with the current billing decisions.</p>
+                }
+                else if (Model.StatusCounts.GetValueOrDefault(BillingStatus.Pending) == 0 && Model.StatusCounts.GetValueOrDefault(BillingStatus.Accepted) > 0)
                 {
                     <p class="govuk-body">All actionable instructions have a decision and at least one is accepted. Check the decisions against your agreed list before generating the draft billing file.</p>
                     <a href="@checkBillingDecisionsUrl" role="button" draggable="false" class="govuk-button" data-module="govuk-button">

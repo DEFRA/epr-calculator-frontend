@@ -1,8 +1,10 @@
 @model DraftBillingFileGeneratingViewModel
 
 @{
-    ViewData["Title"] = "Draft billing file generating";
+    var heading = Model.IsUpdate ? "Draft billing file updating" : "Draft billing file generating";
+    ViewData["Title"] = heading;
     var organisations = Model.Decisions.Organisations;
+    var calculationDetailsUrl = Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.Run.RunId });
 }
 
 <vc:user-nav show-back-link="false"/>
@@ -10,18 +12,28 @@
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
         <div class="govuk-panel govuk-panel--confirmation">
-            <h1 class="govuk-panel__title">Draft billing file generating</h1>
+            <h1 class="govuk-panel__title">@heading</h1>
             <div class="govuk-panel__body">
-                @organisations.ToString("N0") @(organisations == 1 ? "organisation" : "organisations") in this run
+                @organisations.ToString("N0") @(organisations == 1 ? "organisation" : "organisations") in this draft billing file
             </div>
         </div>
 
-        <partial name="_DraftBillingFileRunSummary" model="Model.Run"/>
+        @if (!Model.IsUpdate)
+        {
+            <partial name="_DraftBillingFileRunSummary" model="Model.Run"/>
+        }
 
         <h2 class="govuk-heading-m">What happens next</h2>
-        <p class="govuk-body">You can download and review the draft billing file from the calculation details page.</p>
+        @if (Model.IsUpdate)
+        {
+            <p class="govuk-body">Download and review the updated draft billing file from the calculation details page. Check that it contains the latest billing decisions before sharing it with the Financial Services Supplier (FSS).</p>
+        }
+        else
+        {
+            <p class="govuk-body">You can download and review the draft billing file from the calculation details page.</p>
+        }
 
-        <a href="@Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.Run.RunId })" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
+        <a href="@calculationDetailsUrl" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
             Return to calculation details
         </a>
     </div>

@@ -4,57 +4,69 @@ using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Identity.Web;
 using Newtonsoft.Json;
 
 namespace EPR.Calculator.Frontend.Controllers;
 
-public class DraftBillingFileController(IEprCalculatorApiService eprCalculatorApiService) : BaseController
+public class DraftBillingFileController(
+    IEprCalculatorApiService eprCalculatorApiService,
+    ILogger<DraftBillingFileController> logger)
+    : BaseController
 {
     [HttpGet("CheckBillingDecisions/{runId:int}", Name = RouteNames.DraftBillingFileCheck)]
-    public async Task<IActionResult> Check([FromRoute] int runId, [FromQuery] BillingInstructionsIndexModel request)
+    public async Task<IActionResult> Check([FromRoute] int runId, [FromQuery] DraftBillingFileJourneyModel journey)
     {
         var (run, decisions) = await GetRunAndDecisions(runId);
-        var billingInstructionsRouteValues = new RouteValueDictionary
-        {
-            ["runId"] = runId,
-            [nameof(request.OrganisationId)] = request.OrganisationId,
-            [nameof(request.BillingInstructions)] = request.BillingInstructions.ToArray(),
-            [nameof(request.BillingStatuses)] = request.BillingStatuses.ToArray(),
-            ["page"] = request.Page,
-            ["pageSize"] = request.PageSize
-        };
 
-        return RedirectIfCannotGenerate(run, decisions, billingInstructionsRouteValues)
+        return RedirectIfCannotGenerate(run, decisions, journey.GetBillingInstructionsRouteValues(runId))
                ?? View(new CheckBillingDecisionsViewModel
                {
                    Run = run,
                    Decisions = decisions,
-                   BillingInstructionsRouteValues = billingInstructionsRouteValues
+                   Journey = journey
                });
     }
 
     [HttpPost("CheckBillingDecisions/{runId:int}", Name = RouteNames.DraftBillingFileGenerate)]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Generate([FromRoute] int runId)
+    public async Task<IActionResult> Generate([FromRoute] int runId, [FromQuery] DraftBillingFileJourneyModel journey)
     {
-        var (run, decisions) = await GetRunAndDecisions(runId);
-        var redirect = RedirectIfCannotGenerate(run, decisions, new RouteValueDictionary { ["runId"] = runId });
+        try
+        {
+            var (run, decisions) = await GetRunAndDecisions(runId);
+            var redirect = RedirectIfCannotGenerate(run, decisions, journey.GetBillingInstructionsRouteValues(runId));
 
-        if (redirect is not null)
-            return redirect;
+            if (redirect is not null)
+                return redirect;
 
-        var response = await eprCalculatorApiService.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{runId}");
-        response.EnsureSuccessStatusCode();
+            var response = await eprCalculatorApiService.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{runId}");
+            response.EnsureSuccessStatusCode();
 
-        return RedirectToRoute(RouteNames.DraftBillingFileGenerating, new { runId });
+            return RedirectToRoute(run.BillingFile is null ? RouteNames.DraftBillingFileGenerating : RouteNames.DraftBillingFileUpdating, new { runId });
+        }
+        catch (Exception ex) when (ex is not MicrosoftIdentityWebChallengeUserException)
+        {
+            logger.LogError(ex, "Failed to start generating the draft billing file for run {RunId}", runId);
+            return RedirectToRoute(RouteNames.DraftBillingFileError, journey.GetRouteValues(runId));
+        }
     }
 
+    [HttpGet("DraftBillingFileError/{runId:int}", Name = RouteNames.DraftBillingFileError)]
+    public IActionResult Error([FromRoute] int runId, [FromQuery] DraftBillingFileJourneyModel journey) =>
+        View(new DraftBillingFileErrorViewModel { RunId = runId, Journey = journey });
+
     [HttpGet("DraftBillingFileGenerating/{runId:int}", Name = RouteNames.DraftBillingFileGenerating)]
-    public async Task<IActionResult> Generating([FromRoute] int runId)
+    public Task<IActionResult> Generating([FromRoute] int runId) => GeneratingView(runId, isUpdate: false);
+
+    [HttpGet("DraftBillingFileUpdating/{runId:int}", Name = RouteNames.DraftBillingFileUpdating)]
+    public Task<IActionResult> Updating([FromRoute] int runId) => GeneratingView(runId, isUpdate: true);
+
+    private async Task<IActionResult> GeneratingView(int runId, bool isUpdate)
     {
         var (run, decisions) = await GetRunAndDecisions(runId);
 
-        return View(new DraftBillingFileGeneratingViewModel { Run = run, Decisions = decisions });
+        return View(nameof(Generating), new DraftBillingFileGeneratingViewModel { Run = run, Decisions = decisions, IsUpdate = isUpdate });
     }
 
     private IActionResult? RedirectIfCannotGenerate(
@@ -64,7 +76,7 @@ public class DraftBillingFileController(IEprCalculatorApiService eprCalculatorAp
     {
         { RunClassification: not (RunClassification.Initial or RunClassification.Recalculation) } =>
             RedirectToError(),
-        { BillingFile.IsShared: true } or { BillingRunStatus: BillingRunStatus.Started } =>
+        { BillingFile.IsShared: true } or { BillingFile.IsLatest: true } or { BillingRunStatus: BillingRunStatus.Started } =>
             RedirectToAction(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = run.RunId }),
         _ when decisions.Pending > 0 || decisions.Accepted == 0 =>
             RedirectToRoute(RouteNames.BillingInstructionsIndex, billingInstructionsRouteValues),
