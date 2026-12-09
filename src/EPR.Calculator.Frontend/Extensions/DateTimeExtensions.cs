@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Microsoft.AspNetCore.Html;
 
 namespace EPR.Calculator.Frontend.Extensions;
@@ -36,6 +37,11 @@ public static class DateTimeExtensions
         public HtmlString DisplayAsTimeOnDate()
         {
             return new(dt.ToLondonTime().ToString("HH:mm 'on' d MMMM yyyy"));
+        }
+
+        public string DisplayAsNumericDateAtTime()
+        {
+            return dt.ToLondonTime().ToString("dd.MM.yyyy 'at' HH:mm", CultureInfo.InvariantCulture);
         }
     }
 }

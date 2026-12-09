@@ -42,18 +42,38 @@
         }
     }
 
-    .govuk-summary-list {
-        border-top: 1px solid var(--govuk-border-colour);
+    .runs-sort__controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 15px;
+    }
 
-        .govuk-summary-list__actions {
-            vertical-align: middle;
+    /* Spacing from the design spec: 10px above and below header cells, 5px in body rows and 10px between columns. */
+    .runs-table {
+        .govuk-table__header {
+            padding: 10px 10px 10px 0;
+        }
+
+        .govuk-table__cell {
+            padding: 5px 10px 5px 0;
+        }
+
+        .govuk-table__header:last-child,
+        .govuk-table__cell:last-child {
+            padding-right: 0;
+        }
+
+        .govuk-tag {
+            font-size: 1rem;
+            margin-top: 0;
+            margin-bottom: 0;
+            padding: 5px 8px 4px;
         }
     }
 
-    .govuk-tag {
-        font-size: 1rem;
-        font-weight: 700;
-        letter-spacing: 1px;
+    .runs-table__name {
+        overflow-wrap: anywhere;
     }
 }
 
@@ -215,31 +235,28 @@
     padding-right: 0;
 }
 
-.billing-pagination {
+.epr-pagination {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
+    gap: 10px 40px;
 }
 
-/* Pagination sits 15px above the "Showing x to y" text (set on that paragraph). */
-.billing-pagination .govuk-pagination {
-    margin-bottom: 0;
-}
-
-.billing-pagination__pages {
+.epr-pagination__page-size {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 15px;
+    margin-left: auto;
 }
 
-.pagination-page-size-list {
-    display: inline-flex;
-}
-
-.pagination-page-size {
-    min-width: 20px;
-    padding: 0 5px;
+.epr-pagination__page-size-list {
+    display: flex;
+    gap: 15px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 /* White button with blue text: GOV.UK's inverse button in its pre-v6 blue,

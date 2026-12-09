@@ -1,0 +1,98 @@
+@model PaginationViewModel
+
+@{
+    string? PageUrl(int page, int pageSize) =>
+        Url.RouteUrl(Model.RouteName, new RouteValueDictionary(Model.RouteValues) { ["page"] = page, ["pageSize"] = pageSize });
+
+    var showPages = Model.TotalPages > 1;
+    var showPageSizes = Model.Total > Model.PageSizeOptions.Min();
+}
+
+@if (showPages || showPageSizes)
+{
+    <div class="epr-pagination">
+        @if (showPages)
+        {
+            <nav class="govuk-pagination govuk-!-margin-bottom-0" aria-label="Pagination">
+                @if (Model.Page > 1)
+                {
+                    <div class="govuk-pagination__prev">
+                        <a class="govuk-link govuk-link--no-visited-state govuk-pagination__link" href="@PageUrl(Model.Page - 1, Model.PageSize)" rel="prev">
+                            <svg class="govuk-pagination__icon govuk-pagination__icon--prev" xmlns="http://www.w3.org/2000/svg" height="13" width="15" aria-hidden="true" focusable="false" viewBox="0 0 15 13">
+                                <path d="m6.5938-0.0078125-6.7266 6.7266 6.7441 6.4062 1.377-1.449-4.1856-3.9768h12.896v-2h-12.984l4.2931-4.293-1.414-1.414z"></path>
+                            </svg>
+                            <span class="govuk-pagination__link-title">Previous<span class="govuk-visually-hidden"> page</span></span>
+                        </a>
+                    </div>
+                }
+
+                <ul class="govuk-pagination__list">
+                    @foreach (var item in Model.PageItems)
+                    {
+                        if (item is not { } pageNumber)
+                        {
+                            <li class="govuk-pagination__item govuk-pagination__item--ellipsis">&ctdot;</li>
+                        }
+                        else if (pageNumber == Model.Page)
+                        {
+                            <li class="govuk-pagination__item govuk-pagination__item--current">
+                                <a class="govuk-link govuk-link--no-visited-state govuk-pagination__link" href="@PageUrl(pageNumber, Model.PageSize)" aria-label="Page @pageNumber" aria-current="page">@pageNumber</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="govuk-pagination__item">
+                                <a class="govuk-link govuk-link--no-visited-state govuk-pagination__link" href="@PageUrl(pageNumber, Model.PageSize)" aria-label="Page @pageNumber">@pageNumber</a>
+                            </li>
+                        }
+                    }
+                </ul>
+
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <div class="govuk-pagination__next">
+                        <a class="govuk-link govuk-link--no-visited-state govuk-pagination__link" href="@PageUrl(Model.Page + 1, Model.PageSize)" rel="next">
+                            <span class="govuk-pagination__link-title">Next<span class="govuk-visually-hidden"> page</span></span>
+                            <svg class="govuk-pagination__icon govuk-pagination__icon--next" xmlns="http://www.w3.org/2000/svg" height="13" width="15" aria-hidden="true" focusable="false" viewBox="0 0 15 13">
+                                <path d="m8.107-0.0078125-1.4136 1.414 4.2926 4.293h-12.986v2h12.896l-4.1855 3.9766 1.377 1.4492 6.7441-6.4062-6.7246-6.7266z"></path>
+                            </svg>
+                        </a>
+                    </div>
+                }
+            </nav>
+        }
+
+        @if (showPageSizes)
+        {
+            <div class="govuk-body govuk-!-margin-bottom-0 epr-pagination__page-size">
+                <span>Items per page:</span>
+                <ul class="epr-pagination__page-size-list">
+                    @foreach (var size in Model.PageSizeOptions)
+                    {
+                        <li>
+                            @if (size == Model.PageSize)
+                            {
+                                <strong>@size</strong>
+                            }
+                            else
+                            {
+                                <a class="govuk-link govuk-link--no-visited-state" href="@PageUrl(1, size)" aria-label="Show @size items per page">@size</a>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+}
+
+<p class="govuk-body govuk-!-margin-top-3">
+    @if (Model.Total == 1)
+    {
+        @:Showing 1 @Model.ResultName
+    }
+    else
+    {
+        @:Showing @Model.StartRecord.ToString("N0") to @Model.EndRecord.ToString("N0") of @Model.Total.ToString("N0") @Model.ResultNamePlural
+    }
+</p>
