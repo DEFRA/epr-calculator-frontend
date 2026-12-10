@@ -72,4 +72,14 @@ public class AccountControllerTests
         Assert.IsNotNull(result);
         Assert.IsNull(result.ViewName);
     }
+
+    [TestMethod]
+    public void AccessDenied_ReturnsDefaultViewWithForbiddenStatus()
+    {
+        var result = controller.AccessDenied() as ViewResult;
+
+        Assert.IsNotNull(result);
+        Assert.IsNull(result.ViewName);
+        Assert.AreEqual(StatusCodes.Status403Forbidden, controller.Response.StatusCode);
+    }
 }
