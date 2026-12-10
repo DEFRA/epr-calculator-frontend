@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Controllers;
 using EPR.Calculator.Frontend.Enums;
@@ -52,16 +52,16 @@ public class CalculationRunDetailsControllerTests
     }
 
     [TestMethod]
-    public async Task Index_WhenTheCalculationFailed_RedirectsToTheOldPage()
+    public async Task Index_WhenTheCalculationFailed_ShowsTheFailedPage()
     {
-        SetupRun(new CalculatorRunDto { RunId = RunId, CalculationRunStatus = CalculationRunStatus.Errored });
+        var run = new CalculatorRunDto { RunId = RunId, CalculationRunStatus = CalculationRunStatus.Errored };
+        SetupRun(run);
 
-        var result = await controller.Index(RunId) as RedirectToActionResult;
+        var result = await controller.Index(RunId) as ViewResult;
 
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.CalculationRunDetailsNew, result.ControllerName);
-        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        Assert.AreEqual(ViewNames.CalculationRunDetailsFailed, result.ViewName);
+        Assert.AreSame(run, result.Model);
     }
 
     [TestMethod]
