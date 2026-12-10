@@ -1,4 +1,4 @@
-using EPR.Calculator.Frontend.Constants;
+﻿using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Models;
 
@@ -7,15 +7,13 @@ namespace EPR.Calculator.Frontend.Helpers;
 public static class CalculationRunDetailsPage
 {
     /// <summary>
-    ///     The controller whose page shows this run's details, or <see langword="null" /> if the run has no details page.
+    ///     The old page that still shows this run's details, or <see langword="null" /> if there isn't one.
     /// </summary>
     public static string? GetControllerName(CalculatorRunDto run) => run switch
     {
-        { CalculationRunStatus: CalculationRunStatus.Errored } => ControllerNames.CalculationRunDetailsNew,
-        { CalculationRunStatus: CalculationRunStatus.Started } => null,
-        { BillingFile.IsShared: true } => ControllerNames.CompletedRun,
-        { RunClassification: RunClassification.Unknown or RunClassification.None, CalculationRunStatus: CalculationRunStatus.None or CalculationRunStatus.Unknown } => null,
-        { RunClassification: RunClassification.Unknown or RunClassification.None } => ControllerNames.CalculationRunDetailsNew,
+        { CalculationRunStatus: CalculationRunStatus.Errored or CalculationRunStatus.Started } => null,
+        { BillingFile.IsShared: true } => null,
+        { RunClassification: RunClassification.Unknown or RunClassification.None } => null,
         { BillingRunStatus: BillingRunStatus.None } => ControllerNames.ClassifyRunConfirmation,
         _ => ControllerNames.CalculationRunOverview
     };

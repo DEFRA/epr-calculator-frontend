@@ -36,7 +36,7 @@ public class RemoveClassificationControllerTests
         {
             new Claim(ClaimTypes.Name, UserName)
         }));
-        httpContext.Request.Headers.Referer = $"https://localhost/{ControllerNames.CalculationRunDetailsNew}/{RunId}";
+        httpContext.Request.Headers.Referer = $"https://localhost/CalculationRunDetails/{RunId}";
 
         controller.ControllerContext = new ControllerContext
         {

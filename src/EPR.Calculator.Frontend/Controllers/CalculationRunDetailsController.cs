@@ -18,12 +18,15 @@ public class CalculationRunDetailsController(IEprCalculatorApiService eprCalcula
         if (run == null)
             return RedirectToError();
 
+        if (run.CalculationRunStatus is CalculationRunStatus.Errored)
+            return View(ViewNames.CalculationRunDetailsFailed, run);
+
         var decisions = HasBillingDecisions(run) ? await eprCalculatorApiService.GetBillingDecisions(runId) : null;
 
         if (CalculationRunStateHelper.GetState(run, decisions) is { } state)
             return View(new CalculationRunDetailsViewModel { Run = run, State = state });
 
-        // Failed runs and runs with nothing to bill (ECV-1122) still use the old pages.
+        // Failed billing and runs with nothing to bill still use the old pages.
         var controllerName = CalculationRunDetailsPage.GetControllerName(run);
 
         return controllerName == null
