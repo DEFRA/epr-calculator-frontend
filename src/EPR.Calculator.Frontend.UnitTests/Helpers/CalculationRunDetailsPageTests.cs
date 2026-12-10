@@ -1,4 +1,4 @@
-using EPR.Calculator.Frontend.Constants;
+﻿using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Models;
@@ -9,13 +9,14 @@ namespace EPR.Calculator.Frontend.UnitTests.Helpers;
 public class CalculationRunDetailsPageTests
 {
     [TestMethod]
-    [DataRow(CalculationRunStatus.Errored, RunClassification.None, BillingRunStatus.None, false, ControllerNames.CalculationRunDetailsNew)]
-    [DataRow(CalculationRunStatus.Errored, RunClassification.Initial, BillingRunStatus.Completed, true, ControllerNames.CalculationRunDetailsNew)]
+    [DataRow(CalculationRunStatus.Errored, RunClassification.None, BillingRunStatus.None, false, null)]
+    [DataRow(CalculationRunStatus.Errored, RunClassification.Initial, BillingRunStatus.Completed, true, null)]
     [DataRow(CalculationRunStatus.Started, RunClassification.None, BillingRunStatus.None, false, null)]
-    [DataRow(CalculationRunStatus.Completed, RunClassification.Initial, BillingRunStatus.Completed, true, ControllerNames.CompletedRun)]
+    [DataRow(CalculationRunStatus.Completed, RunClassification.Initial, BillingRunStatus.Completed, true, null)]
     [DataRow(CalculationRunStatus.None, RunClassification.None, BillingRunStatus.None, false, null)]
     [DataRow(CalculationRunStatus.Unknown, RunClassification.Unknown, BillingRunStatus.None, false, null)]
-    [DataRow(CalculationRunStatus.Completed, RunClassification.None, BillingRunStatus.None, false, ControllerNames.CalculationRunDetailsNew)]
+    [DataRow(CalculationRunStatus.Completed, RunClassification.Unknown, BillingRunStatus.None, false, null)]
+    [DataRow(CalculationRunStatus.Completed, RunClassification.None, BillingRunStatus.None, false, null)]
     [DataRow(CalculationRunStatus.Completed, RunClassification.Test, BillingRunStatus.None, false, ControllerNames.ClassifyRunConfirmation)]
     [DataRow(CalculationRunStatus.Completed, RunClassification.Initial, BillingRunStatus.None, false, ControllerNames.ClassifyRunConfirmation)]
     [DataRow(CalculationRunStatus.Completed, RunClassification.Recalculation, BillingRunStatus.Started, false, ControllerNames.CalculationRunOverview)]

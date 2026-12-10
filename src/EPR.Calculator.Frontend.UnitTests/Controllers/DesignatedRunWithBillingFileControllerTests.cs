@@ -91,7 +91,7 @@ public class DesignatedRunWithBillingFileControllerTests
     }
 
     [TestMethod]
-    public async Task Index_BillingFileShared_RedirectsToCompletedRun()
+    public async Task Index_BillingFileShared_RedirectsToCalculationRunDetails()
     {
         // Arrange
         const int runId = 9;
@@ -101,12 +101,11 @@ public class DesignatedRunWithBillingFileControllerTests
             .ReturnsAsync(run with { BillingFile = run.BillingFile! with { IsShared = true } });
 
         // Act
-        var result = await controller.Index(runId) as RedirectToActionResult;
+        var result = await controller.Index(runId) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual("CompletedRun", result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(runId, result.RouteValues!["runId"]);
     }
 
