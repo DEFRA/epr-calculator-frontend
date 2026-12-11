@@ -15,6 +15,9 @@ public enum CalculationRunState
     BillingFileFailed,
     DraftReadyToShare,
     DraftOutOfDate,
+    NothingToBill,
+    NothingToBillAllNoAction,
+    NothingToBillAfterDraft,
     Completed
 }
 
@@ -39,7 +42,9 @@ public static class CalculationRunStateHelper
         _ when decisions.Organisations == 0 => CalculationRunState.ReadyToReview,
         _ when decisions.Pending > 0 && decisions.Accepted + decisions.Rejected == 0 => CalculationRunState.ReadyToReview,
         _ when decisions.Pending > 0 => CalculationRunState.DecisionsInProgress,
-        _ when decisions.Accepted == 0 => null,
+        _ when decisions.Accepted == 0 && run.BillingFile is not null => CalculationRunState.NothingToBillAfterDraft,
+        _ when decisions.Accepted == 0 && decisions.Rejected == 0 => CalculationRunState.NothingToBillAllNoAction,
+        _ when decisions.Accepted == 0 => CalculationRunState.NothingToBill,
         { BillingFile.IsLatest: true } => CalculationRunState.DraftReadyToShare,
         { BillingFile: not null } => CalculationRunState.DraftOutOfDate,
         _ => CalculationRunState.ReadyToGenerate
@@ -52,7 +57,8 @@ public static class CalculationRunStateHelper
             CalculationRunState.CalculationRunning => "Calculation running",
             CalculationRunState.AwaitingClassification => "Awaiting classification",
             CalculationRunState.TestRun => "Test run completed",
-            CalculationRunState.ReadyToReview or CalculationRunState.DecisionsInProgress => "Accept or reject billing instructions",
+            CalculationRunState.ReadyToReview or CalculationRunState.DecisionsInProgress
+                or CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAllNoAction or CalculationRunState.NothingToBillAfterDraft => "Accept or reject billing instructions",
             CalculationRunState.ReadyToGenerate or CalculationRunState.DraftOutOfDate or CalculationRunState.BillingFileFailed => "Generate billing file",
             CalculationRunState.BillingFileGenerating => "Billing file generating",
             CalculationRunState.DraftReadyToShare => "Share billing file",
