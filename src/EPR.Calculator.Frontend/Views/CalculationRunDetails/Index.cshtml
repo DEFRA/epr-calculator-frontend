@@ -19,6 +19,7 @@
     {
         CalculationRunState.DraftReadyToShare => "If you change the classification after a draft billing file exists, you will have to redo the billing instructions and regenerate the billing file.",
         CalculationRunState.DraftOutOfDate => "If you change the classification, your accept or reject decisions will be cleared and the draft billing file will no longer be valid. You will need to review the billing instructions and generate a new draft billing file.",
+        CalculationRunState.BillingFileFailed => "If you change the classification, your accept or reject decisions will be cleared. You will need to review the billing instructions again before generating a draft billing file.",
         _ => null
     };
 
@@ -62,6 +63,12 @@
             Tile("Amend the billing instructions and regenerate the draft billing file", billingInstructionsUrl),
             Tile(ShareWithFss, Url.Action(ActionNames.Index, ControllerNames.SendBillingFile, new { runId }))
         ],
+        CalculationRunState.BillingFileFailed =>
+        [
+            Tile(ChangeThisClassification, changeClassificationUrl),
+            Tile("Generate a draft billing file", hint: "Use Retry to try generating the file again."),
+            Tile(ShareWithFss, hint: "This can only be done once the billing file is ready.", isHintBold: true)
+        ],
         CalculationRunState.Completed =>
         [
             Tile("The classification cannot be changed once the billing file is shared."),
@@ -87,6 +94,20 @@
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
+        @if (state is CalculationRunState.BillingFileFailed)
+        {
+            <div class="govuk-error-summary" data-module="govuk-error-summary">
+                <div role="alert">
+                    <h2 class="govuk-error-summary__title">There was a problem generating the draft billing file</h2>
+                    <div class="govuk-error-summary__body">
+                        <ul class="govuk-list govuk-error-summary__list">
+                            <li><a id="retry-link" href="#retry">Retry</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        }
+
         @{
             (string Title, string Text)? banner = state switch
             {
@@ -120,6 +141,7 @@
                 CalculationRunState.BillingFileGenerating => "Refresh this page to check whether the draft billing file is ready.",
                 CalculationRunState.DraftReadyToShare => "Review the draft billing file and share it with the Financial Services Supplier (FSS).",
                 CalculationRunState.DraftOutOfDate => "Regenerate the draft billing file before downloading or sharing it.",
+                CalculationRunState.BillingFileFailed => "Try generating the draft billing file again.",
                 _ => "This billing file has been shared with the Financial Services Supplier (FSS). You can download the files, but you cannot change this run."
             })
         </p>
@@ -201,7 +223,7 @@
                 var billingFileLabel = state switch
                 {
                     CalculationRunState.Completed => "Billing file",
-                    CalculationRunState.DraftReadyToShare or CalculationRunState.DraftOutOfDate or CalculationRunState.BillingFileGenerating => "Draft billing file",
+                    CalculationRunState.DraftReadyToShare or CalculationRunState.DraftOutOfDate or CalculationRunState.BillingFileGenerating or CalculationRunState.BillingFileFailed => "Draft billing file",
                     CalculationRunState.DecisionsInProgress when run.BillingFile is not null => "Draft billing file",
                     _ => null
                 };
@@ -269,7 +291,18 @@
     </div>
 }
 
+@if (state is CalculationRunState.BillingFileFailed)
+{
+    <form id="retry-form" method="post" action="@Url.RouteUrl(RouteNames.DraftBillingFileRetry, new { runId })">
+        @Html.AntiForgeryToken()
+    </form>
+}
+
 <div class="govuk-button-group">
+    @if (state is CalculationRunState.BillingFileFailed)
+    {
+        <button id="retry" type="submit" form="retry-form" class="govuk-button" data-module="govuk-button">Retry</button>
+    }
     @if (state is CalculationRunState.DraftOutOfDate)
     {
         <a href="@Url.RouteUrl(RouteNames.DraftBillingFileCheck, new { runId, fromCalculationDetails = true })" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
@@ -288,3 +321,13 @@
     }
     <a href="@dashboardUrl" class="govuk-link govuk-link--no-visited-state">Back to dashboard</a>
 </div>
+
+@if (state is CalculationRunState.BillingFileFailed)
+{
+    <script type="text/javascript" nonce="@Context.Items["CspNonce"]">
+        document.getElementById('retry-link').addEventListener('click', event => {
+            event.preventDefault();
+            document.getElementById('retry-form').requestSubmit();
+        });
+    </script>
+}

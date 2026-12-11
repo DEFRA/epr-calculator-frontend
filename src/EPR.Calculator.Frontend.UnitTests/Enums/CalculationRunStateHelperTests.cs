@@ -48,6 +48,20 @@ public class CalculationRunStateHelperTests
         AssertState(CalculationRunState.BillingFileGenerating, InitialRun with { BillingRunStatus = BillingRunStatus.Started });
 
     [TestMethod]
+    public void GetState_BillingFileFailed() =>
+        AssertState(CalculationRunState.BillingFileFailed, InitialRun with { BillingRunStatus = BillingRunStatus.Errored });
+
+    [TestMethod]
+    public void GetState_BillingFileFailed_WhenUpdatingTheDraftFailed() =>
+        AssertState(CalculationRunState.BillingFileFailed, InitialRun with { BillingRunStatus = BillingRunStatus.Errored, BillingFile = new() { IsLatest = false } });
+
+    [TestMethod]
+    [DataRow(59, CalculationRunState.BillingFileGenerating)]
+    [DataRow(61, CalculationRunState.BillingFileFailed)]
+    public void GetState_TreatsGeneratingForOverAnHourAsFailed(int minutesAgo, CalculationRunState expected) =>
+        AssertState(expected, InitialRun with { BillingRunStatus = BillingRunStatus.Started, BillingRunStartedAt = DateTime.UtcNow.AddMinutes(-minutesAgo) });
+
+    [TestMethod]
     public void GetState_DraftReadyToShare() =>
         AssertState(CalculationRunState.DraftReadyToShare, InitialRun with { BillingFile = new() { IsLatest = true } }, Decisions(accepted: 1));
 
@@ -60,10 +74,8 @@ public class CalculationRunStateHelperTests
         AssertState(CalculationRunState.Completed, InitialRun with { BillingFile = new() { IsShared = true } });
 
     [TestMethod]
-    [DataRow(CalculationRunStatus.Errored, BillingRunStatus.None, DisplayName = "Calculation failed")]
-    [DataRow(CalculationRunStatus.Completed, BillingRunStatus.Errored, DisplayName = "Billing file generation failed")]
-    public void GetState_IsNull_ForFailedRuns(CalculationRunStatus calculationRunStatus, BillingRunStatus billingRunStatus) =>
-        AssertState(null, InitialRun with { CalculationRunStatus = calculationRunStatus, BillingRunStatus = billingRunStatus }, Decisions(accepted: 1));
+    public void GetState_IsNull_WhenTheCalculationFailed() =>
+        AssertState(null, InitialRun with { CalculationRunStatus = CalculationRunStatus.Errored }, Decisions(accepted: 1));
 
     [TestMethod]
     public void GetState_ReadyToReview_WhenTheRunHasNoProducers() =>

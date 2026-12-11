@@ -9,6 +9,7 @@
         public const string DraftBillingFileGenerating = "DraftBillingFile_Generating";
         public const string DraftBillingFileUpdating = "DraftBillingFile_Updating";
         public const string DraftBillingFileError = "DraftBillingFile_Error";
+        public const string DraftBillingFileRetry = "DraftBillingFile_Retry";
         public const string CalculationRunDetails = "CalculationRunDetails_Index";
     }
 }
