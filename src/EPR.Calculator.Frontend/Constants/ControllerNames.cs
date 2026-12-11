@@ -16,19 +16,9 @@
         public const string CalculationRunDelete = "CalculationRunDelete";
 
         /// <summary>
-        /// Calculation run overview controller.
-        /// </summary>
-        public const string CalculationRunOverview = "DesignatedRunWithBillingFile";
-
-        /// <summary>
         /// Classifying calculation run controller.
         /// </summary>
         public const string ClassifyingCalculationRun = "SetRunClassification";
-
-        /// <summary>
-        /// Classify run confirmation controller.
-        /// </summary>
-        public const string ClassifyRunConfirmation = "DesignatedRun";
 
         /// <summary>
         /// Dashboard controller.

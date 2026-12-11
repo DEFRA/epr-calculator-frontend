@@ -42,6 +42,7 @@ public class CalculationRunViewModelTests
     [TestMethod]
     [DataRow(CalculationRunStatus.Completed, RunClassification.None, "/CalculationRunDetails/7")]
     [DataRow(CalculationRunStatus.Errored, RunClassification.None, "/CalculationRunDetails/7")]
+    [DataRow(CalculationRunStatus.Completed, RunClassification.Test, "/CalculationRunDetails/7")]
     [DataRow(CalculationRunStatus.Completed, RunClassification.Unknown, "")]
     public void RunDetailLink_LinksToDetailsWhenTheRunHasAPage(CalculationRunStatus status, RunClassification classification, string expected)
     {
