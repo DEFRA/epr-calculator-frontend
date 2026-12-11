@@ -46,11 +46,6 @@
         public const string SelectAll = "SelectAll";
 
         /// <summary>
-        /// Generate Draft Billing File.
-        /// </summary>
-        public const string GenerateDraftBillingFile = "GenerateDraftBillingFile";
-
-        /// <summary>
         /// Download Result File.
         /// </summary>
         public const string DownloadResultFile = "DownloadResultFile";

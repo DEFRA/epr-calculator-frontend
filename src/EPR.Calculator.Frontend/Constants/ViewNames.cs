@@ -6,11 +6,6 @@
     public static class ViewNames
     {
         /// <summary>
-        /// Classify run confirmation controller index page view.
-        /// </summary>
-        public const string ClassifyRunConfirmationIndex = "~/Views/ClassifyRunConfirmation/Index.cshtml";
-
-        /// <summary>
         /// Calculation run index page view.
         /// </summary>
         public const string CalculationRunIndex = "~/Views/CalculationRun/Index.cshtml";
@@ -69,11 +64,6 @@
         /// classifying calculation run controller scenario1 index page view.
         /// </summary>
         public const string SetRunClassificationIndex = "~/Views/SetRunClassification/Index.cshtml";
-
-        /// <summary>
-        /// Calculation Run Classification confirmation page view.
-        /// </summary>
-        public const string CalculationRunOverviewIndex = "~/Views/CalculationRunOverview/Index.cshtml";
 
         /// <summary>
         /// Calculation run details page for a failed calculation.
