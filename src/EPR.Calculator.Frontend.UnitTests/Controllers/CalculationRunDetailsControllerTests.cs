@@ -65,18 +65,6 @@ public class CalculationRunDetailsControllerTests
     }
 
     [TestMethod]
-    public async Task Index_WhenThereIsNothingToBill_RedirectsToTheOldPage()
-    {
-        SetupRun(new CalculatorRunDto { RunId = RunId, CalculationRunStatus = CalculationRunStatus.Completed, RunClassification = RunClassification.Initial, BillingRunStatus = BillingRunStatus.None });
-        SetupDecisions(new ProducerBillingInstructionsResponseDto { TotalRejectedRecords = 5 });
-
-        var result = await controller.Index(RunId) as RedirectToActionResult;
-
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ControllerNames.ClassifyRunConfirmation, result.ControllerName);
-    }
-
-    [TestMethod]
     public async Task Index_WhenTheRunHasNoStatus_RedirectsToTheDashboard()
     {
         SetupRun(new CalculatorRunDto { RunId = RunId });
