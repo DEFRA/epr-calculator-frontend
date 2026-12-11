@@ -48,6 +48,20 @@ public class CalculationRunStateHelperTests
         AssertState(CalculationRunState.BillingFileGenerating, InitialRun with { BillingRunStatus = BillingRunStatus.Started });
 
     [TestMethod]
+    public void GetState_BillingFileFailed() =>
+        AssertState(CalculationRunState.BillingFileFailed, InitialRun with { BillingRunStatus = BillingRunStatus.Errored });
+
+    [TestMethod]
+    public void GetState_BillingFileFailed_WhenUpdatingTheDraftFailed() =>
+        AssertState(CalculationRunState.BillingFileFailed, InitialRun with { BillingRunStatus = BillingRunStatus.Errored, BillingFile = new() { IsLatest = false } });
+
+    [TestMethod]
+    [DataRow(59, CalculationRunState.BillingFileGenerating)]
+    [DataRow(61, CalculationRunState.BillingFileFailed)]
+    public void GetState_TreatsGeneratingForOverAnHourAsFailed(int minutesAgo, CalculationRunState expected) =>
+        AssertState(expected, InitialRun with { BillingRunStatus = BillingRunStatus.Started, BillingRunStartedAt = DateTime.UtcNow.AddMinutes(-minutesAgo) });
+
+    [TestMethod]
     public void GetState_DraftReadyToShare() =>
         AssertState(CalculationRunState.DraftReadyToShare, InitialRun with { BillingFile = new() { IsLatest = true } }, Decisions(accepted: 1));
 
@@ -60,18 +74,26 @@ public class CalculationRunStateHelperTests
         AssertState(CalculationRunState.Completed, InitialRun with { BillingFile = new() { IsShared = true } });
 
     [TestMethod]
-    [DataRow(CalculationRunStatus.Errored, BillingRunStatus.None, DisplayName = "Calculation failed")]
-    [DataRow(CalculationRunStatus.Completed, BillingRunStatus.Errored, DisplayName = "Billing file generation failed")]
-    public void GetState_IsNull_ForFailedRuns(CalculationRunStatus calculationRunStatus, BillingRunStatus billingRunStatus) =>
-        AssertState(null, InitialRun with { CalculationRunStatus = calculationRunStatus, BillingRunStatus = billingRunStatus }, Decisions(accepted: 1));
+    public void GetState_IsNull_WhenTheCalculationFailed() =>
+        AssertState(null, InitialRun with { CalculationRunStatus = CalculationRunStatus.Errored }, Decisions(accepted: 1));
 
     [TestMethod]
     public void GetState_ReadyToReview_WhenTheRunHasNoProducers() =>
         AssertState(CalculationRunState.ReadyToReview, InitialRun, Decisions());
 
     [TestMethod]
-    public void GetState_IsNull_WhenThereIsNothingToBill() =>
-        AssertState(null, InitialRun, Decisions(rejected: 3));
+    [DataRow(0, DisplayName = "All rejected")]
+    [DataRow(4, DisplayName = "Rejected and No action")]
+    public void GetState_NothingToBill(int noAction) =>
+        AssertState(CalculationRunState.NothingToBill, InitialRun, Decisions(rejected: 3, noAction: noAction));
+
+    [TestMethod]
+    public void GetState_NothingToBillAllNoAction() =>
+        AssertState(CalculationRunState.NothingToBillAllNoAction, InitialRun, Decisions(noAction: 4));
+
+    [TestMethod]
+    public void GetState_NothingToBillAfterDraft() =>
+        AssertState(CalculationRunState.NothingToBillAfterDraft, InitialRun with { BillingFile = new() { IsLatest = false } }, Decisions(rejected: 3));
 
     [TestMethod]
     [DataRow(CalculationRunState.CalculationRunning, "Calculation running", "govuk-tag govuk-tag--blue")]
@@ -85,8 +107,8 @@ public class CalculationRunStateHelperTests
         Assert.AreEqual(tagClass, state.StatusTagClass);
     }
 
-    private static BillingDecisionsViewModel Decisions(int pending = 0, int accepted = 0, int rejected = 0) =>
-        new() { Pending = pending, Accepted = accepted, Rejected = rejected, NoAction = 0 };
+    private static BillingDecisionsViewModel Decisions(int pending = 0, int accepted = 0, int rejected = 0, int noAction = 0) =>
+        new() { Pending = pending, Accepted = accepted, Rejected = rejected, NoAction = noAction };
 
     private static void AssertState(CalculationRunState? expected, CalculatorRunDto run, BillingDecisionsViewModel? decisions = null) =>
         Assert.AreEqual(expected, CalculationRunStateHelper.GetState(run, decisions));

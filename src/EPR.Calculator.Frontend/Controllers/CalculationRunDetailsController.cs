@@ -1,6 +1,5 @@
 using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
-using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
@@ -23,15 +22,9 @@ public class CalculationRunDetailsController(IEprCalculatorApiService eprCalcula
 
         var decisions = HasBillingDecisions(run) ? await eprCalculatorApiService.GetBillingDecisions(runId) : null;
 
-        if (CalculationRunStateHelper.GetState(run, decisions) is { } state)
-            return View(new CalculationRunDetailsViewModel { Run = run, State = state });
-
-        // Failed billing and runs with nothing to bill still use the old pages.
-        var controllerName = CalculationRunDetailsPage.GetControllerName(run);
-
-        return controllerName == null
-            ? RedirectToAction(ActionNames.Index, ControllerNames.Dashboard)
-            : RedirectToAction(ActionNames.Index, controllerName, new { runId });
+        return CalculationRunStateHelper.GetState(run, decisions) is { } state
+            ? View(new CalculationRunDetailsViewModel { Run = run, State = state })
+            : RedirectToAction(ActionNames.Index, ControllerNames.Dashboard);
     }
 
     private static bool HasBillingDecisions(CalculatorRunDto run) =>

@@ -5,25 +5,6 @@
     /// </summary>
     public static class BillingInstructionConstants
     {
-        /// <summary>
-        /// The key used to store or retrieve the calculation run ID from route data, query strings, or other data structures.
-        /// </summary>
-        public const string AmendBillingInstructions = "Amend billing instructions";
-
-        public const string AmendBillingInstructionText = "Review or change the billing instructions before sharing the billing file.";
-
-        public const string DraftBillingFile = "Draft billing file";
-
-        public const string DraftBillingFileGenerating = "Draft billing file generating";
-
-        public const string GenerateNewDraftBillingFile = "Generate new draft billing file";
-
-        public const string GenerateFileMessage = "This can take up to 15 minutes.";
-
-        public const string BillingFileOutofDateBanner = "The billing instructions have changed, so the draft billing file is now out of date. You must first {0} before it can be shared with the FSS.";
-
-        public const string GenerateBillingFile = "generate a new draft billing file";
-
         public const string NoSuggestedBillingInstructionPlaceholder = "-";
     }
 }

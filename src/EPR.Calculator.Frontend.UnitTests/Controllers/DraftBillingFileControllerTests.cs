@@ -246,6 +246,51 @@ public class DraftBillingFileControllerTests
     }
 
     [TestMethod]
+    public async Task Retry_WhenGeneratingFailed_StartsGeneratingAgainAndShowsCalculationDetails()
+    {
+        // Arrange
+        SetupRun(BuildRun() with { BillingRunStatus = BillingRunStatus.Errored });
+
+        // Act
+        var result = await controller.Retry(RunId) as RedirectToRouteResult;
+
+        // Assert
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result?.RouteName);
+        apiService.Verify(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task Retry_WhenGeneratingHasNotFailed_ShowsCalculationDetailsWithoutStartingGenerating()
+    {
+        // Arrange
+        SetupRun(BuildRun() with { BillingRunStatus = BillingRunStatus.Started, BillingRunStartedAt = DateTime.UtcNow });
+
+        // Act
+        var result = await controller.Retry(RunId) as RedirectToRouteResult;
+
+        // Assert
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result?.RouteName);
+        apiService.Verify(s => s.CallApi(HttpMethod.Put, It.IsAny<string>(), null, null, default), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task Retry_WhenTheRequestFails_ShowsTheErrorPageWithALinkBackToCalculationDetails()
+    {
+        // Arrange
+        SetupRun(BuildRun() with { BillingRunStatus = BillingRunStatus.Errored });
+        apiService
+            .Setup(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default))
+            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+        // Act
+        var result = await controller.Retry(RunId) as RedirectToRouteResult;
+
+        // Assert
+        Assert.AreEqual(RouteNames.DraftBillingFileError, result?.RouteName);
+        Assert.AreEqual(true, result?.RouteValues![nameof(DraftBillingFileJourneyModel.FromCalculationDetails)]);
+    }
+
+    [TestMethod]
     public void Error_KeepsTheJourneyWithoutCallingTheApi()
     {
         // Arrange
