@@ -10,7 +10,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Identity.Client;
 using Microsoft.Identity.Web;
 using Moq;
-using Newtonsoft.Json;
 
 namespace EPR.Calculator.Frontend.UnitTests.Controllers;
 
@@ -49,21 +48,6 @@ public class DraftBillingFileControllerTests
         Assert.AreEqual(3, model.Decisions.Rejected);
         Assert.AreEqual(1697, model.Decisions.NoAction);
         Assert.AreEqual(3708, model.Decisions.Organisations);
-    }
-
-    [TestMethod]
-    public async Task Check_AsksForTheDecisionsWithASearchQuery_BecauseTheApiRequiresOne()
-    {
-        // Act
-        await controller.Check(RunId, new DraftBillingFileJourneyModel());
-
-        // Assert
-        apiService.Verify(s => s.CallApi(
-            HttpMethod.Post,
-            $"v1/producerBillingInstructions/{RunId}",
-            null,
-            It.Is<ProducerBillingInstructionsRequestDto>(body => body.SearchQuery != null),
-            default));
     }
 
     [TestMethod]
@@ -155,12 +139,11 @@ public class DraftBillingFileControllerTests
         });
 
         // Act
-        var result = await controller.Check(RunId, new DraftBillingFileJourneyModel()) as RedirectToActionResult;
+        var result = await controller.Check(RunId, new DraftBillingFileJourneyModel()) as RedirectToRouteResult;
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.ActionName);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
     }
 
@@ -172,18 +155,6 @@ public class DraftBillingFileControllerTests
 
         // Act & Assert
         await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => controller.Check(RunId, new DraftBillingFileJourneyModel()));
-    }
-
-    [TestMethod]
-    public async Task Check_WhenTheDecisionsCannotBeLoaded_Throws()
-    {
-        // Arrange
-        apiService
-            .Setup(s => s.CallApi(HttpMethod.Post, $"v1/producerBillingInstructions/{RunId}", null, It.IsAny<object?>(), default))
-            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.InternalServerError));
-
-        // Act & Assert
-        await Assert.ThrowsExceptionAsync<HttpRequestException>(() => controller.Check(RunId, new DraftBillingFileJourneyModel()));
     }
 
     [TestMethod]
@@ -349,7 +320,5 @@ public class DraftBillingFileControllerTests
         apiService.Setup(s => s.GetCalculatorRun(RunId)).ReturnsAsync(run);
 
     private void SetupDecisions(ProducerBillingInstructionsResponseDto decisions) =>
-        apiService
-            .Setup(s => s.CallApi(HttpMethod.Post, $"v1/producerBillingInstructions/{RunId}", null, It.IsAny<object?>(), default))
-            .ReturnsAsync(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonConvert.SerializeObject(decisions)) });
+        apiService.Setup(s => s.GetBillingDecisions(RunId)).ReturnsAsync(BillingDecisionsViewModel.From(decisions));
 }

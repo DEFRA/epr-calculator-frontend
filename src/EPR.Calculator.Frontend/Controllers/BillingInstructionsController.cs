@@ -37,7 +37,7 @@ public class BillingInstructionsController(
         var run = await eprCalculatorApiService.GetCalculatorRun(runId);
 
         if (run?.BillingFile?.IsShared == true)
-            return RedirectToAction(ActionNames.Index, CommonUtil.GetControllerName(typeof(CompletedRunController)), new { runId });
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
 
         var isSelectAll = HttpContext.Session.GetBooleanFlag(SessionConstants.IsSelectAll);
         var isSelectAllPage = false;

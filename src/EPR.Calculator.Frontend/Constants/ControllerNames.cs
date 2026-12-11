@@ -16,11 +16,6 @@
         public const string CalculationRunDelete = "CalculationRunDelete";
 
         /// <summary>
-        /// Calculator run details new controller.
-        /// </summary>
-        public const string CalculationRunDetails = "CalculationRunDetailsNew";
-
-        /// <summary>
         /// Calculation run overview controller.
         /// </summary>
         public const string CalculationRunOverview = "DesignatedRunWithBillingFile";

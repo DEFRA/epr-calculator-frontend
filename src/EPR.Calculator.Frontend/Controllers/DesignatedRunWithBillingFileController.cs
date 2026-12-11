@@ -1,6 +1,5 @@
 ﻿using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
-using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -28,7 +27,7 @@ public class DesignatedRunWithBillingFileController(
             return RedirectToAction(ActionNames.Index, ControllerNames.ClassifyRunConfirmation, new { runId });
 
         if (viewModel.Run.BillingFile?.IsShared == true)
-            return RedirectToAction(ActionNames.Index, CommonUtil.GetControllerName(typeof(CompletedRunController)), new { runId });
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
 
         return View(ViewNames.CalculationRunOverviewIndex, viewModel);
     }
@@ -49,7 +48,7 @@ public class DesignatedRunWithBillingFileController(
         var result = await TryGenerateDraftBillingFile(runId);
 
         if (result)
-            return RedirectToRoute(new { controller = ControllerNames.CalculationRunOverview, action = "Index",   runId });
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
 
         throw new InvalidOperationException($"Failed to generate draft billing file for calculation run {runId}.");
     }

@@ -4,7 +4,7 @@
     var heading = Model.IsUpdate ? "Draft billing file updating" : "Draft billing file generating";
     ViewData["Title"] = heading;
     var organisations = Model.Decisions.Organisations;
-    var calculationDetailsUrl = Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.Run.RunId });
+    var calculationDetailsUrl = Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = Model.Run.RunId });
 }
 
 <vc:user-nav show-back-link="false"/>

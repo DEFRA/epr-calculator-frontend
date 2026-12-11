@@ -5,7 +5,7 @@
     var formGroupClass = "govuk-form-group" + (hasError ? " govuk-form-group--error" : "");
 }
 
-<vc:user-nav back-link="@Url.Action("Index", "DesignatedRunWithBillingFile", new { runId = Model.RunId })"/>
+<vc:user-nav back-link="@Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = Model.RunId })"/>
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">

@@ -102,7 +102,7 @@ public class FileDownloadControllerTests
     }
 
     [TestMethod]
-    public async Task DownloadBillingFile_WhenBillingFileIsNotLatest_RedirectsToRunOverview()
+    public async Task DownloadBillingFile_WhenBillingFileIsNotLatest_RedirectsToCalculationRunDetails()
     {
         // Arrange
         apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun());
@@ -111,10 +111,9 @@ public class FileDownloadControllerTests
         var result = await controller.DownloadBillingFile(RunId);
 
         // Assert
-        var redirectResult = result as RedirectToActionResult;
+        var redirectResult = result as RedirectToRouteResult;
         Assert.IsNotNull(redirectResult);
-        Assert.AreEqual(ActionNames.Index, redirectResult.ActionName);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, redirectResult.ControllerName);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, redirectResult.RouteName);
         Assert.AreEqual(RunId, redirectResult.RouteValues?["runId"]);
         fileDownloadService.Verify(
             service => service.DownloadBillingFile(It.IsAny<int>(), It.IsAny<bool>()),

@@ -3,7 +3,27 @@
 
 <div class="govuk-grid-row govuk-!-margin-bottom-8">
     <div class="govuk-grid-column-full epr-user-nav">
-        @if (Model.BackLinkUrl is not null)
+        @if (Model.Breadcrumbs.Count > 0)
+        {
+            <nav class="govuk-breadcrumbs govuk-!-margin-0" aria-label="Breadcrumb">
+                <ol class="govuk-breadcrumbs__list">
+                    @foreach (var breadcrumb in Model.Breadcrumbs)
+                    {
+                        <li class="govuk-breadcrumbs__list-item">
+                            @if (breadcrumb.Url is not null)
+                            {
+                                <a class="govuk-breadcrumbs__link" href="@breadcrumb.Url">@breadcrumb.Text</a>
+                            }
+                            else
+                            {
+                                @breadcrumb.Text
+                            }
+                        </li>
+                    }
+                </ol>
+            </nav>
+        }
+        else if (Model.BackLinkUrl is not null)
         {
             <a href="@Model.BackLinkUrl"
                class="govuk-back-link govuk-!-margin-top-0 govuk-!-margin-bottom-0">

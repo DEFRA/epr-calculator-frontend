@@ -302,3 +302,42 @@
 .search-input-group input[type="search"]::-webkit-search-cancel-button {
     -webkit-appearance: none;
 }
+
+.epr-action-tiles {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* Lets values use the space GOV.UK keeps for the actions column on rows without actions. */
+@media (min-width: 40.0625em) {
+    .epr-summary-list--wide-values .govuk-summary-list__row {
+        display: flex;
+
+        &::after {
+            content: none;
+        }
+    }
+
+    .epr-summary-list--wide-values .govuk-summary-list__key {
+        flex: 0 0 30%;
+    }
+
+    .epr-summary-list--wide-values .govuk-summary-list__value {
+        flex: 1;
+    }
+
+    .epr-summary-list--wide-values .govuk-summary-list__actions {
+        width: auto;
+    }
+}
+
+.epr-tag--no-max-width {
+    max-width: none;
+}
+
+.epr-action-tile {
+    box-sizing: border-box;
+    height: 100%;
+    background-color: #f3f3f3;
+    border-bottom: 5px solid var(--govuk-border-colour);
+}

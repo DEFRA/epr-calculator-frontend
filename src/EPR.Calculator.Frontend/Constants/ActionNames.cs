@@ -36,24 +36,9 @@
         public const string BillingFileSuccess = "BillingFileSuccess";
 
         /// <summary>
-        /// Calculation Run New Details.
+        /// Calculation run details.
         /// </summary>
-        public const string CalculationRunNewDetails = "/CalculationRunDetailsNew/{0}";
-
-        /// <summary>
-        /// Designated Run.
-        /// </summary>
-        public const string DesignatedRun = "/DesignatedRun/{0}";
-
-        /// <summary>
-        /// Designated Run with Billing File.
-        /// </summary>
-        public const string DesignatedRunWithBillingFile = "/DesignatedRunWithBillingFile/{0}";
-
-        /// <summary>
-        /// Completed Run.
-        /// </summary>
-        public const string CompletedRun = "/CompletedRun/{0}";
+        public const string CalculationRunDetails = "/CalculationRunDetails/{0}";
 
         /// <summary>
         /// Select All.

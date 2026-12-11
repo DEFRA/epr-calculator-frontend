@@ -11,11 +11,6 @@
         public const string ClassifyRunConfirmationIndex = "~/Views/ClassifyRunConfirmation/Index.cshtml";
 
         /// <summary>
-        /// Calculator run details controller index new page view.
-        /// </summary>
-        public const string CalculationRunDetailsNewIndex = "~/Views/CalculationRunDetailsNew/Index.cshtml";
-
-        /// <summary>
         /// Calculation run index page view.
         /// </summary>
         public const string CalculationRunIndex = "~/Views/CalculationRun/Index.cshtml";
@@ -81,14 +76,9 @@
         public const string CalculationRunOverviewIndex = "~/Views/CalculationRunOverview/Index.cshtml";
 
         /// <summary>
-        /// Calculator run details new error page view.
+        /// Calculation run details page for a failed calculation.
         /// </summary>
-        public const string CalculationRunDetailsNewErrorPage = "~/Views/CalculationRunDetailsNew/ErrorPage.cshtml";
-
-        /// <summary>
-        /// post billing file index controller index new page view.
-        /// </summary>
-        public const string PostBillingFileIndex = "~/Views/PostBillingFile/Index.cshtml";
+        public const string CalculationRunDetailsFailed = "~/Views/CalculationRunDetails/Failed.cshtml";
 
         /// <summary>
         /// accept reject confirmation controller index new page view.
