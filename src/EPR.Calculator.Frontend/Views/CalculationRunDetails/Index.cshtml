@@ -148,7 +148,7 @@
                     RunClassification.Initial => ("Initial", "govuk-tag govuk-tag--purple"),
                     RunClassification.Recalculation => ("Recalculation", "govuk-tag govuk-tag--turquoise"),
                     RunClassification.Test => ("Test", "govuk-tag govuk-tag--yellow"),
-                    _ => ("No classification", "govuk-tag govuk-tag--blue")
+                    _ => ("Unclassified", "govuk-tag govuk-tag--blue")
                 };
             }
             <div class="govuk-summary-list__row @(canChangeClassification ? "" : "govuk-summary-list__row--no-actions")">
