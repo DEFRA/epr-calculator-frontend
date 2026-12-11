@@ -51,6 +51,30 @@ public class DraftBillingFileController(
         }
     }
 
+    [HttpPost("RetryDraftBillingFile/{runId:int}", Name = RouteNames.DraftBillingFileRetry)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Retry([FromRoute] int runId)
+    {
+        try
+        {
+            var run = await eprCalculatorApiService.GetCalculatorRun(runId)
+                      ?? throw new InvalidOperationException($"No run details found for run {runId}.");
+
+            if (CalculationRunStateHelper.GetState(run, decisions: null) is CalculationRunState.BillingFileFailed)
+            {
+                var response = await eprCalculatorApiService.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{runId}");
+                response.EnsureSuccessStatusCode();
+            }
+
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
+        }
+        catch (Exception ex) when (ex is not MicrosoftIdentityWebChallengeUserException)
+        {
+            logger.LogError(ex, "Failed to retry generating the draft billing file for run {RunId}", runId);
+            return RedirectToRoute(RouteNames.DraftBillingFileError, new DraftBillingFileJourneyModel { FromCalculationDetails = true }.GetRouteValues(runId));
+        }
+    }
+
     [HttpGet("DraftBillingFileError/{runId:int}", Name = RouteNames.DraftBillingFileError)]
     public IActionResult Error([FromRoute] int runId, [FromQuery] DraftBillingFileJourneyModel journey) =>
         View(new DraftBillingFileErrorViewModel { RunId = runId, Journey = journey });

@@ -12,6 +12,7 @@ public enum CalculationRunState
     DecisionsInProgress,
     ReadyToGenerate,
     BillingFileGenerating,
+    BillingFileFailed,
     DraftReadyToShare,
     DraftOutOfDate,
     Completed
@@ -25,12 +26,14 @@ public static class CalculationRunStateHelper
     /// <param name="decisions">Only needed for Initial and Recalculation runs that haven't been shared.</param>
     public static CalculationRunState? GetState(CalculatorRunDto run, BillingDecisionsViewModel? decisions) => run switch
     {
-        { CalculationRunStatus: CalculationRunStatus.Errored } or { BillingRunStatus: BillingRunStatus.Errored } => null,
+        { CalculationRunStatus: CalculationRunStatus.Errored } => null,
         { CalculationRunStatus: CalculationRunStatus.Started } => CalculationRunState.CalculationRunning,
         { BillingFile.IsShared: true } => CalculationRunState.Completed,
         { RunClassification: RunClassification.None, CalculationRunStatus: CalculationRunStatus.Completed } => CalculationRunState.AwaitingClassification,
         { RunClassification: RunClassification.Test } => CalculationRunState.TestRun,
         { RunClassification: not (RunClassification.Initial or RunClassification.Recalculation) } => null,
+        { BillingRunStatus: BillingRunStatus.Errored } => CalculationRunState.BillingFileFailed,
+        { BillingRunStatus: BillingRunStatus.Started, BillingRunStartedAt: var startedAt } when startedAt < DateTime.UtcNow.AddMinutes(-60) => CalculationRunState.BillingFileFailed,
         { BillingRunStatus: BillingRunStatus.Started } => CalculationRunState.BillingFileGenerating,
         _ when decisions is null => null,
         _ when decisions.Organisations == 0 => CalculationRunState.ReadyToReview,
@@ -50,7 +53,7 @@ public static class CalculationRunStateHelper
             CalculationRunState.AwaitingClassification => "Awaiting classification",
             CalculationRunState.TestRun => "Test run completed",
             CalculationRunState.ReadyToReview or CalculationRunState.DecisionsInProgress => "Accept or reject billing instructions",
-            CalculationRunState.ReadyToGenerate or CalculationRunState.DraftOutOfDate => "Generate billing file",
+            CalculationRunState.ReadyToGenerate or CalculationRunState.DraftOutOfDate or CalculationRunState.BillingFileFailed => "Generate billing file",
             CalculationRunState.BillingFileGenerating => "Billing file generating",
             CalculationRunState.DraftReadyToShare => "Share billing file",
             _ => "Completed"
