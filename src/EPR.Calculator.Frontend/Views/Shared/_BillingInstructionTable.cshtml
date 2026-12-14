@@ -107,9 +107,12 @@
 
 <partial name="_Pagination" model="Model.TablePaginationModel"/>
 
-<p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-top-6" id="selectedCountText" aria-live="polite">
-    @ARJourneySessionHelper.GetSelectionSummary(Context.Session)
-</p>
+@if (Model.Readiness != BillingInstructionsViewModel.DraftBillingFileReadiness.AllNoAction)
+{
+    <p class="govuk-body govuk-!-font-weight-bold govuk-!-margin-top-6" id="selectedCountText" aria-live="polite">
+        @ARJourneySessionHelper.GetSelectionSummary(Context.Session)
+    </p>
+}
 
 <script type="text/javascript" nonce="@Context.Items["CspNonce"]">
     document.addEventListener('click', function (event) {

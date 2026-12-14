@@ -31,6 +31,7 @@
     });
 
     var noSearchResults = searchText != null && !Model.TablePaginationModel.Records.Any();
+    var allNoAction = Model.Readiness == BillingInstructionsViewModel.DraftBillingFileReadiness.AllNoAction;
 
     // Error summary links to the first selectable row, or the search box if there are none.
     var firstSelectable = Model.TablePaginationModel.Records.Cast<Organisation>()
@@ -74,7 +75,7 @@
 
             <span class="govuk-caption-l">@Model.RunName</span>
             <h1 class="govuk-heading-xl govuk-!-margin-bottom-6">Accept or reject billing instructions</h1>
-            <p class="govuk-body-m govuk-!-margin-bottom-6">Your billing decisions will be saved and you must give a reason if you reject.</p>
+            <p class="govuk-body-m govuk-!-margin-bottom-6">@(allNoAction ? "All billing instructions are No action. There are no decisions to accept or reject." : "Your billing decisions will be saved and you must give a reason if you reject.")</p>
 
             @using (Html.BeginRouteForm(routeName: RouteNames.BillingInstructionsIndex, routeValues: new { runId = Model.RunId, }, method: FormMethod.Get))
             {
@@ -171,7 +172,7 @@
         </div>
     </div>
 
-    @if (!noSearchResults)
+    @if (!noSearchResults && !allNoAction)
     {
         <div class="billing-selection-bar @(Model.HasNoSelectionError ? "govuk-form-group--error billing-selection-bar--error" : "")">
             @if (Model.HasNoSelectionError)
@@ -235,44 +236,54 @@
         <partial name="_BillingInstructionTable" model="Model" />
     }
 
-    <div class="govuk-button-group">
-        <form asp-action="AcceptSelected" asp-controller="BillingInstructions" method="post" data-submit-selected-form>
-            <button type="submit" class="govuk-button govuk-button--secondary govuk-!-margin-right-4" data-module="govuk-button" data-prevent-double-click="true" id="accept-selection-btn">
-                Accept selected
-            </button>
-            <input type="hidden" name="runId" value="@Model.RunId" />
-        </form>
-        <form asp-action="RejectSelected" asp-controller="BillingInstructions" method="post" data-submit-selected-form>
-            <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-prevent-double-click="true" id="reject-selection-btn">
-                Reject selected
-            </button>
-            <input type="hidden" name="runId" value="@Model.RunId" />
-        </form>
-    </div>
+    @if (!allNoAction)
+    {
+        <div class="govuk-button-group">
+            <form asp-action="AcceptSelected" asp-controller="BillingInstructions" method="post" data-submit-selected-form>
+                <button type="submit" class="govuk-button govuk-button--secondary govuk-!-margin-right-4" data-module="govuk-button" data-prevent-double-click="true" id="accept-selection-btn">
+                    Accept selected
+                </button>
+                <input type="hidden" name="runId" value="@Model.RunId" />
+            </form>
+            <form asp-action="RejectSelected" asp-controller="BillingInstructions" method="post" data-submit-selected-form>
+                <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button" data-prevent-double-click="true" id="reject-selection-btn">
+                    Reject selected
+                </button>
+                <input type="hidden" name="runId" value="@Model.RunId" />
+            </form>
+        </div>
+    }
 
     @if (Model.TablePaginationModel.Records.Any())
     {
         <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible govuk-!-margin-top-0">
         <div class="govuk-grid-row">
             <div class="govuk-grid-column-two-thirds">
-                <h2 class="govuk-heading-l">Generate draft billing file</h2>
-                @{
-                    var canGenerate = !Model.IsDraftBillingFileUpToDate && Model.StatusCounts.GetValueOrDefault(BillingStatus.Pending) == 0 && Model.StatusCounts.GetValueOrDefault(BillingStatus.Accepted) > 0;
-                }
-                @if (Model.IsDraftBillingFileUpToDate)
+                @switch (Model.Readiness)
                 {
-                    <p class="govuk-body">The draft billing file is up to date with the current billing decisions.</p>
-                }
-                else if (canGenerate)
-                {
-                    <p class="govuk-body">All actionable instructions have a decision and at least one is accepted. Check the decisions against your agreed list before generating the draft billing file.</p>
-                }
-                else
-                {
-                    <p class="govuk-body">You can generate a draft billing file when all actionable instructions have a decision and at least one is accepted.</p>
+                    case var _ when Model.IsDraftBillingFileUpToDate:
+                        <h2 class="govuk-heading-l">Generate draft billing file</h2>
+                        <p class="govuk-body">The draft billing file is up to date with the current billing decisions.</p>
+                        break;
+                    case BillingInstructionsViewModel.DraftBillingFileReadiness.ReadyToCheck:
+                        <h2 class="govuk-heading-l">Generate draft billing file</h2>
+                        <p class="govuk-body">All actionable instructions have a decision and at least one is accepted. Check the decisions against your agreed list before generating the draft billing file.</p>
+                        break;
+                    case BillingInstructionsViewModel.DraftBillingFileReadiness.NothingAccepted:
+                        <h2 class="govuk-heading-l">You do not need to generate a draft billing file</h2>
+                        <p class="govuk-body">No billing instructions have been accepted for this run, so there is nothing to bill or share with the Financial Services Supplier (FSS). You can review your decisions, change the classification or delete the run from calculation details.</p>
+                        break;
+                    case BillingInstructionsViewModel.DraftBillingFileReadiness.AllNoAction:
+                        <h2 class="govuk-heading-l">You do not need to generate a draft billing file</h2>
+                        <p class="govuk-body">No billing instructions have been accepted for this run, so there is nothing to bill or share with the Financial Services Supplier (FSS). You can change the classification or delete the run from calculation details.</p>
+                        break;
+                    default:
+                        <h2 class="govuk-heading-l">Generate draft billing file</h2>
+                        <p class="govuk-body">You can generate a draft billing file when all actionable instructions have a decision and at least one is accepted.</p>
+                        break;
                 }
                 <div class="govuk-button-group">
-                    @if (canGenerate)
+                    @if (Model.Readiness == BillingInstructionsViewModel.DraftBillingFileReadiness.ReadyToCheck && !Model.IsDraftBillingFileUpToDate)
                     {
                         <a href="@checkBillingDecisionsUrl" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
                             Check billing decisions

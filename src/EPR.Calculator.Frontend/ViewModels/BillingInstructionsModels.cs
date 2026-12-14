@@ -29,6 +29,25 @@ public record BillingInstructionsViewModel
     public required List<BillingStatus> BillingStatusOptions { get; init; }
     public required DefinitionsDetailsViewModel BillingInstructionsDefinitionsDetails { get; init; }
     public required DefinitionsDetailsViewModel BillingStatusDefinitionsDetails { get; init; }
+
+    public DraftBillingFileReadiness Readiness =>
+        (StatusCounts.GetValueOrDefault(BillingStatus.Accepted),
+         StatusCounts.GetValueOrDefault(BillingStatus.Rejected),
+         StatusCounts.GetValueOrDefault(BillingStatus.Pending)) switch
+        {
+            (_, _, > 0) => DraftBillingFileReadiness.AwaitingDecisions,
+            (> 0, _, _) => DraftBillingFileReadiness.ReadyToCheck,
+            (_, > 0, _) => DraftBillingFileReadiness.NothingAccepted,
+            _ => DraftBillingFileReadiness.AllNoAction
+        };
+
+    public enum DraftBillingFileReadiness
+    {
+        AwaitingDecisions,
+        ReadyToCheck,
+        NothingAccepted,
+        AllNoAction
+    }
 }
 
 public record BillingInstructionsSelectModel : BillingInstructionsIndexModel
