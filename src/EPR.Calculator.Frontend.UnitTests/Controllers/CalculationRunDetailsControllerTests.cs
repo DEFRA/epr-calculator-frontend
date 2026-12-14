@@ -28,7 +28,7 @@ public class CalculationRunDetailsControllerTests
     [TestMethod]
     public async Task Index_WhenTheRunIsAwaitingClassification_ShowsTheDetailsPage()
     {
-        SetupRun(new CalculatorRunDto { RunId = RunId, CalculationRunStatus = CalculationRunStatus.Completed, RunClassification = RunClassification.None });
+        SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.AwaitingClassification });
 
         var result = await controller.Index(RunId) as ViewResult;
 
@@ -41,7 +41,7 @@ public class CalculationRunDetailsControllerTests
     [TestMethod]
     public async Task Index_WhenTheRunHasBillingDecisions_UsesThemForTheState()
     {
-        SetupRun(new CalculatorRunDto { RunId = RunId, CalculationRunStatus = CalculationRunStatus.Completed, RunClassification = RunClassification.Initial });
+        SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.AcceptOrRejectBillingInstructions });
         SetupDecisions(new ProducerBillingInstructionsResponseDto { TotalAcceptedRecords = 3, TotalPendingRecords = 2 });
 
         var result = await controller.Index(RunId) as ViewResult;
@@ -54,7 +54,7 @@ public class CalculationRunDetailsControllerTests
     [TestMethod]
     public async Task Index_WhenTheCalculationFailed_ShowsTheFailedState()
     {
-        SetupRun(new CalculatorRunDto { RunId = RunId, CalculationRunStatus = CalculationRunStatus.Errored });
+        SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.CalculationFailed });
 
         var result = await controller.Index(RunId) as ViewResult;
 

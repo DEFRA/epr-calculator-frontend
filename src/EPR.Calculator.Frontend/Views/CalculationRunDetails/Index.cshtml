@@ -184,7 +184,7 @@
             }
             <div class="govuk-summary-list__row govuk-summary-list__row--no-actions">
                 <dt class="govuk-summary-list__key">Status</dt>
-                <dd class="govuk-summary-list__value"><strong class="@state.StatusTagClass epr-tag--no-max-width">@state.Status</strong></dd>
+                <dd class="govuk-summary-list__value"><strong class="@run.RunStatus.TagClass epr-tag--no-max-width">@run.RunStatus.Label</strong></dd>
             </div>
             @{
                 var (classificationText, classificationTagClass) = run.RunClassification switch

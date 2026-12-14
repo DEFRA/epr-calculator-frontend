@@ -126,15 +126,15 @@ public class DraftBillingFileControllerTests
     }
 
     [TestMethod]
-    [DataRow(BillingRunStatus.Completed, true, true, DisplayName = "The billing file is already shared")]
-    [DataRow(BillingRunStatus.Completed, false, true, DisplayName = "The draft is up to date")]
-    [DataRow(BillingRunStatus.Started, false, false, DisplayName = "A draft is already generating")]
-    public async Task Check_WhenTheDraftCannotBeGenerated_GoesToCalculationDetails(BillingRunStatus billingRunStatus, bool isShared, bool isLatest)
+    [DataRow(RunStatus.Completed, true, true, DisplayName = "The billing file is already shared")]
+    [DataRow(RunStatus.ShareBillingFile, false, true, DisplayName = "The draft is up to date")]
+    [DataRow(RunStatus.BillingFileGenerating, false, false, DisplayName = "A draft is already generating")]
+    public async Task Check_WhenTheDraftCannotBeGenerated_GoesToCalculationDetails(RunStatus runStatus, bool isShared, bool isLatest)
     {
         // Arrange
         SetupRun(BuildRun() with
         {
-            BillingRunStatus = billingRunStatus,
+            RunStatus = runStatus,
             BillingFile = new CalculatorRunDto.BillingFileDto { IsShared = isShared, IsLatest = isLatest }
         });
 
@@ -249,7 +249,7 @@ public class DraftBillingFileControllerTests
     public async Task Retry_WhenGeneratingFailed_StartsGeneratingAgainAndShowsCalculationDetails()
     {
         // Arrange
-        SetupRun(BuildRun() with { BillingRunStatus = BillingRunStatus.Errored });
+        SetupRun(BuildRun() with { RunStatus = RunStatus.BillingFileGenerationFailed });
 
         // Act
         var result = await controller.Retry(RunId) as RedirectToRouteResult;
@@ -263,7 +263,7 @@ public class DraftBillingFileControllerTests
     public async Task Retry_WhenGeneratingHasNotFailed_ShowsCalculationDetailsWithoutStartingGenerating()
     {
         // Arrange
-        SetupRun(BuildRun() with { BillingRunStatus = BillingRunStatus.Started, BillingRunStartedAt = DateTime.UtcNow });
+        SetupRun(BuildRun() with { RunStatus = RunStatus.BillingFileGenerating });
 
         // Act
         var result = await controller.Retry(RunId) as RedirectToRouteResult;
@@ -277,7 +277,7 @@ public class DraftBillingFileControllerTests
     public async Task Retry_WhenTheRequestFails_ShowsTheErrorPageWithALinkBackToCalculationDetails()
     {
         // Arrange
-        SetupRun(BuildRun() with { BillingRunStatus = BillingRunStatus.Errored });
+        SetupRun(BuildRun() with { RunStatus = RunStatus.BillingFileGenerationFailed });
         apiService
             .Setup(s => s.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{RunId}", null, null, default))
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.InternalServerError));
@@ -338,7 +338,6 @@ public class DraftBillingFileControllerTests
 
     private static CalculatorRunDto BuildRunWithOutOfDateDraft() => BuildRun() with
     {
-        BillingRunStatus = BillingRunStatus.Completed,
         BillingFile = new CalculatorRunDto.BillingFileDto { IsLatest = false }
     };
 
@@ -348,8 +347,7 @@ public class DraftBillingFileControllerTests
         RunName = "November initial",
         RelativeYear = new RelativeYear(2026),
         RunClassification = classification,
-        CalculationRunStatus = CalculationRunStatus.Completed,
-        BillingRunStatus = BillingRunStatus.None
+        RunStatus = RunStatus.GenerateBillingFile
     };
 
     private static ProducerBillingInstructionsResponseDto BuildDecisions(int pending = 0, int accepted = 2008) => new()

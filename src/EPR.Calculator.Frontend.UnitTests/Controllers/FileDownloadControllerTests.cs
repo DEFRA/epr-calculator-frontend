@@ -175,7 +175,6 @@ public class FileDownloadControllerTests
             RelativeYear = new RelativeYear(2025),
             CreatedAt = DateTime.UtcNow,
             CreatedBy = "unit-test",
-            BillingRunStatus = BillingRunStatus.None,
             BillingFile = new CalculatorRunDto.BillingFileDto
             {
                 Id = 1,

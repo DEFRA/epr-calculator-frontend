@@ -84,8 +84,8 @@ public class ImportantRunClassificationHelperTests
         var recalculationSentAt = new DateTime(2025, 5, 1);
         ImmutableList<CalculatorRunDto> classifiedRuns =
         [
-            CreateRun(RunClassification.Initial, CalculationRunStatus.Completed, runId: 1, sharedAt: initialSentAt),
-            CreateRun(RunClassification.Recalculation, CalculationRunStatus.Completed, runId: 2, sharedAt: recalculationSentAt)
+            CreateRun(RunClassification.Initial, RunStatus.Completed, runId: 1, sharedAt: initialSentAt),
+            CreateRun(RunClassification.Recalculation, RunStatus.Completed, runId: 2, sharedAt: recalculationSentAt)
         ];
 
         // Act
@@ -103,14 +103,14 @@ public class ImportantRunClassificationHelperTests
         // Arrange
         var earlierSentButLaterUpdated = CreateRun(
             RunClassification.Recalculation,
-            CalculationRunStatus.Completed,
+            RunStatus.Completed,
             runId: 1,
             updatedAt: new DateTime(2025, 6, 1),
             sharedAt: new DateTime(2025, 1, 1));
 
         var laterSentButEarlierUpdated = CreateRun(
             RunClassification.Recalculation,
-            CalculationRunStatus.Completed,
+            RunStatus.Completed,
             runId: 2,
             updatedAt: new DateTime(2025, 1, 1),
             sharedAt: new DateTime(2025, 3, 1));
@@ -129,7 +129,7 @@ public class ImportantRunClassificationHelperTests
     {
         // Arrange
         var initialSentAt = new DateTime(2025, 1, 1);
-        var completedInitialRun = CreateRun(RunClassification.Initial, CalculationRunStatus.Completed, runId: 1, updatedAt: initialSentAt, sharedAt: initialSentAt);
+        var completedInitialRun = CreateRun(RunClassification.Initial, RunStatus.Completed, runId: 1, updatedAt: initialSentAt, sharedAt: initialSentAt);
         var incompleteRecalculationRun = CreateRun(RunClassification.Recalculation, runId: 2, updatedAt: new DateTime(2025, 6, 1));
         ImmutableList<CalculatorRunDto> classifiedRuns = [completedInitialRun, incompleteRecalculationRun];
 
@@ -187,7 +187,7 @@ public class ImportantRunClassificationHelperTests
 
     private static CalculatorRunDto CreateRun(
         RunClassification classification,
-        CalculationRunStatus calculationRunStatus = CalculationRunStatus.None,
+        RunStatus runStatus = RunStatus.CalculationRunning,
         int runId = 1,
         DateTime? updatedAt = null,
         DateTime? sharedAt = null)
@@ -199,7 +199,7 @@ public class ImportantRunClassificationHelperTests
             RunId = runId,
             RunName = $"Run {runId}",
             RunClassification = classification,
-            CalculationRunStatus = calculationRunStatus,
+            RunStatus = runStatus,
             CreatedAt = effectiveUpdatedAt.AddDays(-1),
             UpdatedAt = effectiveUpdatedAt,
             BillingFile = sharedAt is null ? null : new CalculatorRunDto.BillingFileDto

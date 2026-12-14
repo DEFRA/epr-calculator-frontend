@@ -25,11 +25,5 @@ public class CalculationRunDetailsController(IEprCalculatorApiService eprCalcula
     }
 
     private static bool HasBillingDecisions(CalculatorRunDto run) =>
-        run is
-        {
-            CalculationRunStatus: CalculationRunStatus.Completed,
-            RunClassification: RunClassification.Initial or RunClassification.Recalculation,
-            BillingRunStatus: not (BillingRunStatus.Started or BillingRunStatus.Errored)
-        }
-        && run.BillingFile?.IsShared != true;
+        run.RunStatus is RunStatus.AcceptOrRejectBillingInstructions;
 }

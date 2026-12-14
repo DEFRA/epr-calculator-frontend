@@ -8,66 +8,25 @@ namespace EPR.Calculator.Frontend.UnitTests.ViewModels;
 public class CalculationRunViewModelTests
 {
     [TestMethod]
-    public void Status_WhenUnclassifiedRunHasFinished_IsReadyForClassificationInBlue()
+    [DataRow(RunStatus.CalculationRunning)]
+    [DataRow(RunStatus.CalculationFailed)]
+    [DataRow(RunStatus.AcceptOrRejectBillingInstructions)]
+    [DataRow(RunStatus.Completed)]
+    public void WhenTheRunHasAStatus_ShowsItsTagAndLinksToDetails(RunStatus status)
     {
-        // Arrange
-        var viewModel = new CalculationRunViewModel
-        {
-            Run = new CalculatorRunDto { RunId = 1, RunClassification = RunClassification.None, CalculationRunStatus = CalculationRunStatus.Completed }
-        };
+        var viewModel = new CalculationRunViewModel { Run = new CalculatorRunDto { RunId = 7, RunStatus = status } };
 
-        // Assert
         Assert.IsTrue(viewModel.HasTag);
-        Assert.AreEqual("govuk-tag", viewModel.TagStyle);
-        Assert.AreEqual("Ready for classification", viewModel.Run.ClassificationStatusLabel);
-    }
-
-    [TestMethod]
-    [DataRow(CalculationRunStatus.None)]
-    [DataRow(CalculationRunStatus.Started)]
-    public void Status_WhenRunIsQueuedOrRunning_IsRunningInGreenAndLinksToDetails(CalculationRunStatus status)
-    {
-        // Arrange
-        var viewModel = new CalculationRunViewModel
-        {
-            Run = new CalculatorRunDto { RunId = 7, RunClassification = RunClassification.None, CalculationRunStatus = status }
-        };
-
-        // Assert
-        Assert.AreEqual("govuk-tag govuk-tag--green", viewModel.TagStyle);
-        Assert.AreEqual("Running", viewModel.Run.ClassificationStatusLabel);
         Assert.AreEqual("/CalculationRunDetails/7", viewModel.RunDetailLink);
     }
 
     [TestMethod]
-    [DataRow(CalculationRunStatus.Completed, RunClassification.None, "/CalculationRunDetails/7")]
-    [DataRow(CalculationRunStatus.Errored, RunClassification.None, "/CalculationRunDetails/7")]
-    [DataRow(CalculationRunStatus.Completed, RunClassification.Test, "/CalculationRunDetails/7")]
-    [DataRow(CalculationRunStatus.Completed, RunClassification.Unknown, "")]
-    public void RunDetailLink_LinksToDetailsWhenTheRunHasAPage(CalculationRunStatus status, RunClassification classification, string expected)
+    public void WhenTheRunHasNoStatus_ShowsNoTagOrLink()
     {
-        var viewModel = new CalculationRunViewModel
-        {
-            Run = new CalculatorRunDto { RunId = 7, RunClassification = classification, CalculationRunStatus = status }
-        };
+        var viewModel = new CalculationRunViewModel { Run = new CalculatorRunDto { RunId = 7, RunStatus = RunStatus.Unknown } };
 
-        Assert.AreEqual(expected, viewModel.RunDetailLink);
-    }
-
-    [TestMethod]
-    public void RunDetailLink_WhenTheBillingFileIsShared_LinksToDetails()
-    {
-        var viewModel = new CalculationRunViewModel
-        {
-            Run = new CalculatorRunDto
-            {
-                RunId = 7,
-                RunClassification = RunClassification.Initial,
-                CalculationRunStatus = CalculationRunStatus.Completed,
-                BillingFile = new CalculatorRunDto.BillingFileDto { IsShared = true }
-            }
-        };
-
-        Assert.AreEqual("/CalculationRunDetails/7", viewModel.RunDetailLink);
+        Assert.IsFalse(viewModel.HasTag);
+        Assert.IsFalse(viewModel.HasLink);
+        Assert.AreEqual("", viewModel.RunDetailLink);
     }
 }
