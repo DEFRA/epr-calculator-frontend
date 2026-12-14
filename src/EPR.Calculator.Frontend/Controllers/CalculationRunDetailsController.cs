@@ -17,9 +17,6 @@ public class CalculationRunDetailsController(IEprCalculatorApiService eprCalcula
         if (run == null)
             return RedirectToError();
 
-        if (run.CalculationRunStatus is CalculationRunStatus.Errored)
-            return View(ViewNames.CalculationRunDetailsFailed, run);
-
         var decisions = HasBillingDecisions(run) ? await eprCalculatorApiService.GetBillingDecisions(runId) : null;
 
         return CalculationRunStateHelper.GetState(run, decisions) is { } state

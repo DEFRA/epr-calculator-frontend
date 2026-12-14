@@ -68,7 +68,6 @@
         /// <summary>
         /// Calculation run details page for a failed calculation.
         /// </summary>
-        public const string CalculationRunDetailsFailed = "~/Views/CalculationRunDetails/Failed.cshtml";
 
         /// <summary>
         /// accept reject confirmation controller index new page view.
@@ -89,6 +88,7 @@
         /// Send Billing File index.
         /// </summary>
         public const string SendBillingFileIndex = "~/Views/SendBillingFile/Index.cshtml";
+        public const string SendBillingFileNotShared = "~/Views/SendBillingFile/NotShared.cshtml";
 
         /// <summary>
         /// Remove classification page view.

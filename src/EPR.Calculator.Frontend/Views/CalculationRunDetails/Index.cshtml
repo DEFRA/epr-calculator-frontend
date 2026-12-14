@@ -12,8 +12,9 @@
         ? Url.Action(ActionNames.Index, ControllerNames.ClassifyingCalculationRun, new { runId })
         : Url.Action(ActionNames.Index, ControllerNames.RemoveClassification, new { runId });
     var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId });
+    var deleteUrl = Url.Action(ActionNames.Index, ControllerNames.CalculationRunDelete, new { runId });
 
-    var canChangeClassification = state is not (CalculationRunState.CalculationRunning or CalculationRunState.BillingFileGenerating or CalculationRunState.Completed);
+    var canChangeClassification = state is not (CalculationRunState.CalculationRunning or CalculationRunState.CalculationFailed or CalculationRunState.BillingFileGenerating or CalculationRunState.Completed);
 
     var classificationWarning = state switch
     {
@@ -107,6 +108,19 @@
                 </div>
             </div>
         }
+        @if (state is CalculationRunState.CalculationFailed)
+        {
+            <div class="govuk-error-summary" data-module="govuk-error-summary">
+                <div role="alert">
+                    <h2 class="govuk-error-summary__title">The calculation has failed</h2>
+                    <div class="govuk-error-summary__body">
+                        <ul class="govuk-list govuk-error-summary__list">
+                            <li><a href="@deleteUrl">Please delete this calculation</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        }
 
         @{
             (string Title, string Text)? banner = state switch
@@ -145,7 +159,7 @@
                 CalculationRunState.DraftOutOfDate => "Regenerate the draft billing file before downloading or sharing it.",
                 CalculationRunState.BillingFileFailed => "Try generating the draft billing file again.",
                 CalculationRunState.NothingToBillAfterDraft => "You can amend the billing instructions or change the classification.",
-                CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAllNoAction => null,
+                CalculationRunState.CalculationFailed or CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAllNoAction => null,
                 _ => "This billing file has been shared with the Financial Services Supplier (FSS). You can download the files, but you cannot change this run."
             };
         }
@@ -206,43 +220,50 @@
         </dl>
 
         <h2 class="govuk-heading-l">Downloadable files</h2>
-        <dl class="govuk-summary-list">
-            @{
-                void DownloadRow(string label, string linkText, string? url)
-                {
-                    <div class="govuk-summary-list__row">
-                        <dt class="govuk-summary-list__key govuk-!-font-weight-regular">@label</dt>
-                        <dd class="govuk-summary-list__value govuk-!-text-align-right">
-                            @if (url is not null)
-                            {
-                                <a class="govuk-link govuk-link--no-visited-state" href="@url">@linkText</a>
-                            }
-                            else
-                            {
-                                <span class="govuk-hint govuk-!-margin-bottom-0">Unavailable</span>
-                            }
-                        </dd>
-                    </div>
+        @if (state is CalculationRunState.CalculationFailed)
+        {
+            <p class="govuk-body">No results file was generated.</p>
+        }
+        else
+        {
+            <dl class="govuk-summary-list">
+                @{
+                    void DownloadRow(string label, string linkText, string? url)
+                    {
+                        <div class="govuk-summary-list__row">
+                            <dt class="govuk-summary-list__key govuk-!-font-weight-regular">@label</dt>
+                            <dd class="govuk-summary-list__value govuk-!-text-align-right">
+                                @if (url is not null)
+                                {
+                                    <a class="govuk-link govuk-link--no-visited-state" href="@url">@linkText</a>
+                                }
+                                else
+                                {
+                                    <span class="govuk-hint govuk-!-margin-bottom-0">Unavailable</span>
+                                }
+                            </dd>
+                        </div>
+                    }
+
+                    DownloadRow("Results file", "Download results file",
+                        state is CalculationRunState.CalculationRunning ? null : Url.Action(ActionNames.DownloadResultFile, ControllerNames.FileDownloadController, new { runId }));
+
+                    var billingFileLabel = state switch
+                    {
+                        CalculationRunState.Completed => "Billing file",
+                        CalculationRunState.DraftReadyToShare or CalculationRunState.DraftOutOfDate or CalculationRunState.BillingFileGenerating or CalculationRunState.BillingFileFailed or CalculationRunState.NothingToBillAfterDraft => "Draft billing file",
+                        CalculationRunState.DecisionsInProgress when run.BillingFile is not null => "Draft billing file",
+                        _ => null
+                    };
+
+                    if (billingFileLabel is not null)
+                    {
+                        DownloadRow(billingFileLabel, "Download billing file",
+                            state is CalculationRunState.Completed or CalculationRunState.DraftReadyToShare ? Url.Action(ActionNames.DownloadBillingFile, ControllerNames.FileDownloadController, new { runId }) : null);
+                    }
                 }
-
-                DownloadRow("Results file", "Download results file",
-                    state is CalculationRunState.CalculationRunning ? null : Url.Action(ActionNames.DownloadResultFile, ControllerNames.FileDownloadController, new { runId }));
-
-                var billingFileLabel = state switch
-                {
-                    CalculationRunState.Completed => "Billing file",
-                    CalculationRunState.DraftReadyToShare or CalculationRunState.DraftOutOfDate or CalculationRunState.BillingFileGenerating or CalculationRunState.BillingFileFailed or CalculationRunState.NothingToBillAfterDraft => "Draft billing file",
-                    CalculationRunState.DecisionsInProgress when run.BillingFile is not null => "Draft billing file",
-                    _ => null
-                };
-
-                if (billingFileLabel is not null)
-                {
-                    DownloadRow(billingFileLabel, "Download billing file",
-                        state is CalculationRunState.Completed or CalculationRunState.DraftReadyToShare ? Url.Action(ActionNames.DownloadBillingFile, ControllerNames.FileDownloadController, new { runId }) : null);
-                }
-            }
-        </dl>
+            </dl>
+        }
 
         @if (state is CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAllNoAction)
         {
@@ -297,6 +318,7 @@
 @{
     (string Heading, string[] Paragraphs)? nextStep = state switch
     {
+        CalculationRunState.CalculationFailed => ("Next step", ["You can delete this run if you have completed another successful calculation."]),
         CalculationRunState.DraftOutOfDate => ("Generate new draft billing file", ["The new draft will use your saved billing decisions."]),
         CalculationRunState.NothingToBill => ("Next step", ["All actionable billing instructions have been rejected. You can amend your decisions, change the classification using Change above, or delete this calculation."]),
         CalculationRunState.NothingToBillAllNoAction => ("Next step",
@@ -346,9 +368,13 @@
     {
         <a href="@button.Url" role="button" draggable="false" class="govuk-button" data-module="govuk-button">@button.Text</a>
     }
-    @if (canChangeClassification)
+    @if (state is CalculationRunState.CalculationFailed)
     {
-        <a href="@Url.Action(ActionNames.Index, ControllerNames.CalculationRunDelete, new { runId })" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">
+        <a href="@deleteUrl" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Delete calculation</a>
+    }
+    else if (canChangeClassification)
+    {
+        <a href="@deleteUrl" role="button" draggable="false" class="govuk-button govuk-button--secondary" data-module="govuk-button">
             Delete calculation
         </a>
     }
