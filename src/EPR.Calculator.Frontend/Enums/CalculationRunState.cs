@@ -27,53 +27,28 @@ public static class CalculationRunStateHelper
     /// <summary>
     ///     The state of a run the calculation run details page can show, or <see langword="null" /> if another page shows it.
     /// </summary>
-    /// <param name="decisions">Only needed for Initial and Recalculation runs that haven't been shared.</param>
-    public static CalculationRunState? GetState(CalculatorRunDto run, BillingDecisionsViewModel? decisions) => run switch
+    /// <param name="decisions">Only needed when the run's status is <see cref="RunStatus.AcceptOrRejectBillingInstructions" />.</param>
+    public static CalculationRunState? GetState(CalculatorRunDto run, BillingDecisionsViewModel? decisions) => run.RunStatus switch
     {
-        { CalculationRunStatus: CalculationRunStatus.Errored } => CalculationRunState.CalculationFailed,
-        { CalculationRunStatus: CalculationRunStatus.Started } => CalculationRunState.CalculationRunning,
-        { BillingFile.IsShared: true } => CalculationRunState.Completed,
-        { RunClassification: RunClassification.None, CalculationRunStatus: CalculationRunStatus.Completed } => CalculationRunState.AwaitingClassification,
-        { RunClassification: RunClassification.Test } => CalculationRunState.TestRun,
-        { RunClassification: not (RunClassification.Initial or RunClassification.Recalculation) } => null,
-        { BillingRunStatus: BillingRunStatus.Errored } => CalculationRunState.BillingFileFailed,
-        { BillingRunStatus: BillingRunStatus.Started, BillingRunStartedAt: var startedAt } when startedAt < DateTime.UtcNow.AddMinutes(-60) => CalculationRunState.BillingFileFailed,
-        { BillingRunStatus: BillingRunStatus.Started } => CalculationRunState.BillingFileGenerating,
-        _ when decisions is null => null,
-        _ when decisions.Organisations == 0 => CalculationRunState.ReadyToReview,
-        _ when decisions.Pending > 0 && decisions.Accepted + decisions.Rejected == 0 => CalculationRunState.ReadyToReview,
-        _ when decisions.Pending > 0 => CalculationRunState.DecisionsInProgress,
-        _ when decisions.Accepted == 0 && run.BillingFile is not null => CalculationRunState.NothingToBillAfterDraft,
-        _ when decisions.Accepted == 0 && decisions.Rejected == 0 => CalculationRunState.NothingToBillAllNoAction,
-        _ when decisions.Accepted == 0 => CalculationRunState.NothingToBill,
-        { BillingFile.IsLatest: true } => CalculationRunState.DraftReadyToShare,
-        { BillingFile: not null } => CalculationRunState.DraftOutOfDate,
-        _ => CalculationRunState.ReadyToGenerate
+        RunStatus.CalculationRunning => CalculationRunState.CalculationRunning,
+        RunStatus.CalculationFailed => CalculationRunState.CalculationFailed,
+        RunStatus.AwaitingClassification => CalculationRunState.AwaitingClassification,
+        RunStatus.TestRunCompleted => CalculationRunState.TestRun,
+        RunStatus.GenerateBillingFile => run.BillingFile is null ? CalculationRunState.ReadyToGenerate : CalculationRunState.DraftOutOfDate,
+        RunStatus.BillingFileGenerating => CalculationRunState.BillingFileGenerating,
+        RunStatus.BillingFileGenerationFailed => CalculationRunState.BillingFileFailed,
+        RunStatus.ShareBillingFile => CalculationRunState.DraftReadyToShare,
+        RunStatus.Completed => CalculationRunState.Completed,
+        RunStatus.AcceptOrRejectBillingInstructions when decisions is not null => GetAcceptOrRejectState(run, decisions),
+        _ => null
     };
 
-    extension(CalculationRunState state)
+    private static CalculationRunState GetAcceptOrRejectState(CalculatorRunDto run, BillingDecisionsViewModel decisions) => decisions switch
     {
-        public string Status => state switch
-        {
-            CalculationRunState.CalculationRunning => "Calculation running",
-            CalculationRunState.CalculationFailed => "Calculation failed",
-            CalculationRunState.AwaitingClassification => "Awaiting classification",
-            CalculationRunState.TestRun => "Test run completed",
-            CalculationRunState.ReadyToReview or CalculationRunState.DecisionsInProgress
-                or CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAllNoAction or CalculationRunState.NothingToBillAfterDraft => "Accept or reject billing instructions",
-            CalculationRunState.ReadyToGenerate or CalculationRunState.DraftOutOfDate or CalculationRunState.BillingFileFailed => "Generate billing file",
-            CalculationRunState.BillingFileGenerating => "Billing file generating",
-            CalculationRunState.DraftReadyToShare => "Share billing file",
-            _ => "Completed"
-        };
-
-        public string StatusTagClass => state switch
-        {
-            CalculationRunState.Completed => "govuk-tag govuk-tag--green",
-            CalculationRunState.CalculationFailed => "govuk-tag govuk-tag--red",
-            CalculationRunState.TestRun => "govuk-tag govuk-tag--grey",
-            CalculationRunState.CalculationRunning or CalculationRunState.BillingFileGenerating => "govuk-tag govuk-tag--blue",
-            _ => "govuk-tag govuk-tag--yellow"
-        };
-    }
+        { Pending: > 0, Accepted: 0, Rejected: 0 } or { Organisations: 0 } => CalculationRunState.ReadyToReview,
+        { Pending: > 0 } => CalculationRunState.DecisionsInProgress,
+        _ when run.BillingFile is not null => CalculationRunState.NothingToBillAfterDraft,
+        { Rejected: 0 } => CalculationRunState.NothingToBillAllNoAction,
+        _ => CalculationRunState.NothingToBill
+    };
 }

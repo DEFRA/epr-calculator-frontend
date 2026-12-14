@@ -114,7 +114,7 @@ public class DashboardControllerTests
             .Setup(service => service.FindCalculatorRuns(It.IsAny<RelativeYear>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CalculatorRunsSort>()))
             .ReturnsAsync(new CalculatorRunsPageDto
             {
-                Records = [BuildRun(runId, RunClassification.Initial, CalculationRunStatus.Completed, isShared: true)],
+                Records = [BuildRun(runId, RunClassification.Initial, RunStatus.Completed, isShared: true)],
                 TotalRecords = 1,
                 PageNumber = 1,
                 PageSize = 10
@@ -283,19 +283,18 @@ public class DashboardControllerTests
     private static CalculatorRunDto BuildRun(
         int runId,
         RunClassification classification,
-        CalculationRunStatus calculationRunStatus = CalculationRunStatus.None,
+        RunStatus runStatus = RunStatus.CalculationRunning,
         bool isShared = false)
     {
         return new CalculatorRunDto
         {
             RunId = runId,
             RunClassification = classification,
-            CalculationRunStatus = calculationRunStatus,
+            RunStatus = runStatus,
             RunName = $"Run {runId}",
             CreatedAt = new DateTime(2025, 6, 30, 10, 0, 0, DateTimeKind.Utc),
             CreatedBy = "Test User",
             RelativeYear = new RelativeYear(2024),
-            BillingRunStatus = isShared ? BillingRunStatus.Started : BillingRunStatus.None,
             BillingFile = new()
             {
                 IsShared = isShared

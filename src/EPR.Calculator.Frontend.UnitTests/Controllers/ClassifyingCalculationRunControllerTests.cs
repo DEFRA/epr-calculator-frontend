@@ -257,8 +257,7 @@ public class ClassifyingCalculationRunControllerTests
             RunClassification = classification,
             RelativeYear = new RelativeYear(RelativeYearValue),
             CreatedAt = DateTime.UtcNow,
-            CreatedBy = "Test User",
-            BillingRunStatus = BillingRunStatus.None
+            CreatedBy = "Test User"
         };
     }
 

@@ -7,106 +7,67 @@ namespace EPR.Calculator.Frontend.UnitTests.Enums;
 [TestClass]
 public class CalculationRunStateHelperTests
 {
-    private static readonly CalculatorRunDto InitialRun = new()
-    {
-        CalculationRunStatus = CalculationRunStatus.Completed,
-        RunClassification = RunClassification.Initial
-    };
+    private static readonly CalculatorRunDto AcceptOrRejectRun = new() { RunStatus = RunStatus.AcceptOrRejectBillingInstructions };
 
     [TestMethod]
-    public void GetState_CalculationRunning() =>
-        AssertState(CalculationRunState.CalculationRunning, new CalculatorRunDto { CalculationRunStatus = CalculationRunStatus.Started });
+    [DataRow(RunStatus.CalculationRunning, CalculationRunState.CalculationRunning)]
+    [DataRow(RunStatus.CalculationFailed, CalculationRunState.CalculationFailed)]
+    [DataRow(RunStatus.AwaitingClassification, CalculationRunState.AwaitingClassification)]
+    [DataRow(RunStatus.TestRunCompleted, CalculationRunState.TestRun)]
+    [DataRow(RunStatus.BillingFileGenerating, CalculationRunState.BillingFileGenerating)]
+    [DataRow(RunStatus.BillingFileGenerationFailed, CalculationRunState.BillingFileFailed)]
+    [DataRow(RunStatus.ShareBillingFile, CalculationRunState.DraftReadyToShare)]
+    [DataRow(RunStatus.Completed, CalculationRunState.Completed)]
+    public void GetState_FollowsTheRunStatus(RunStatus status, CalculationRunState expected) =>
+        AssertState(expected, new CalculatorRunDto { RunStatus = status });
 
     [TestMethod]
-    public void GetState_AwaitingClassification() =>
-        AssertState(CalculationRunState.AwaitingClassification, InitialRun with { RunClassification = RunClassification.None });
+    public void GetState_ReadyToGenerate() =>
+        AssertState(CalculationRunState.ReadyToGenerate, new CalculatorRunDto { RunStatus = RunStatus.GenerateBillingFile });
 
     [TestMethod]
-    public void GetState_TestRun() =>
-        AssertState(CalculationRunState.TestRun, InitialRun with { RunClassification = RunClassification.Test });
+    public void GetState_DraftOutOfDate() =>
+        AssertState(CalculationRunState.DraftOutOfDate, new CalculatorRunDto { RunStatus = RunStatus.GenerateBillingFile, BillingFile = new() { IsLatest = false } });
+
+    [TestMethod]
+    public void GetState_IsNull_WhenTheRunHasNoStatus() =>
+        AssertState(null, new CalculatorRunDto { RunStatus = RunStatus.Unknown });
+
+    [TestMethod]
+    public void GetState_IsNull_WhenBillingDecisionsAreNeededButMissing() =>
+        AssertState(null, AcceptOrRejectRun);
 
     [TestMethod]
     public void GetState_ReadyToReview() =>
-        AssertState(CalculationRunState.ReadyToReview, InitialRun, Decisions(pending: 5));
+        AssertState(CalculationRunState.ReadyToReview, AcceptOrRejectRun, Decisions(pending: 5));
+
+    [TestMethod]
+    public void GetState_ReadyToReview_WhenTheRunHasNoProducers() =>
+        AssertState(CalculationRunState.ReadyToReview, AcceptOrRejectRun, Decisions());
 
     [TestMethod]
     [DataRow(1, 0, DisplayName = "Some accepted")]
     [DataRow(0, 1, DisplayName = "Some rejected")]
     public void GetState_DecisionsInProgress(int accepted, int rejected) =>
-        AssertState(CalculationRunState.DecisionsInProgress, InitialRun, Decisions(pending: 5, accepted: accepted, rejected: rejected));
+        AssertState(CalculationRunState.DecisionsInProgress, AcceptOrRejectRun, Decisions(pending: 5, accepted: accepted, rejected: rejected));
 
     [TestMethod]
     public void GetState_DecisionsInProgress_WhenAnOldDraftExists() =>
-        AssertState(CalculationRunState.DecisionsInProgress, InitialRun with { BillingFile = new() { IsLatest = false } }, Decisions(pending: 1, accepted: 1));
-
-    [TestMethod]
-    public void GetState_ReadyToGenerate() =>
-        AssertState(CalculationRunState.ReadyToGenerate, InitialRun with { RunClassification = RunClassification.Recalculation }, Decisions(accepted: 1));
-
-    [TestMethod]
-    public void GetState_BillingFileGenerating() =>
-        AssertState(CalculationRunState.BillingFileGenerating, InitialRun with { BillingRunStatus = BillingRunStatus.Started });
-
-    [TestMethod]
-    public void GetState_BillingFileFailed() =>
-        AssertState(CalculationRunState.BillingFileFailed, InitialRun with { BillingRunStatus = BillingRunStatus.Errored });
-
-    [TestMethod]
-    public void GetState_BillingFileFailed_WhenUpdatingTheDraftFailed() =>
-        AssertState(CalculationRunState.BillingFileFailed, InitialRun with { BillingRunStatus = BillingRunStatus.Errored, BillingFile = new() { IsLatest = false } });
-
-    [TestMethod]
-    [DataRow(59, CalculationRunState.BillingFileGenerating)]
-    [DataRow(61, CalculationRunState.BillingFileFailed)]
-    public void GetState_TreatsGeneratingForOverAnHourAsFailed(int minutesAgo, CalculationRunState expected) =>
-        AssertState(expected, InitialRun with { BillingRunStatus = BillingRunStatus.Started, BillingRunStartedAt = DateTime.UtcNow.AddMinutes(-minutesAgo) });
-
-    [TestMethod]
-    public void GetState_DraftReadyToShare() =>
-        AssertState(CalculationRunState.DraftReadyToShare, InitialRun with { BillingFile = new() { IsLatest = true } }, Decisions(accepted: 1));
-
-    [TestMethod]
-    public void GetState_DraftOutOfDate() =>
-        AssertState(CalculationRunState.DraftOutOfDate, InitialRun with { BillingFile = new() { IsLatest = false } }, Decisions(accepted: 1));
-
-    [TestMethod]
-    public void GetState_Completed() =>
-        AssertState(CalculationRunState.Completed, InitialRun with { BillingFile = new() { IsShared = true } });
-
-    [TestMethod]
-    public void GetState_CalculationFailed() =>
-        AssertState(CalculationRunState.CalculationFailed, InitialRun with { CalculationRunStatus = CalculationRunStatus.Errored }, Decisions(accepted: 1));
-
-    [TestMethod]
-    public void GetState_ReadyToReview_WhenTheRunHasNoProducers() =>
-        AssertState(CalculationRunState.ReadyToReview, InitialRun, Decisions());
+        AssertState(CalculationRunState.DecisionsInProgress, AcceptOrRejectRun with { BillingFile = new() { IsLatest = false } }, Decisions(pending: 1, accepted: 1));
 
     [TestMethod]
     [DataRow(0, DisplayName = "All rejected")]
     [DataRow(4, DisplayName = "Rejected and No action")]
     public void GetState_NothingToBill(int noAction) =>
-        AssertState(CalculationRunState.NothingToBill, InitialRun, Decisions(rejected: 3, noAction: noAction));
+        AssertState(CalculationRunState.NothingToBill, AcceptOrRejectRun, Decisions(rejected: 3, noAction: noAction));
 
     [TestMethod]
     public void GetState_NothingToBillAllNoAction() =>
-        AssertState(CalculationRunState.NothingToBillAllNoAction, InitialRun, Decisions(noAction: 4));
+        AssertState(CalculationRunState.NothingToBillAllNoAction, AcceptOrRejectRun, Decisions(noAction: 4));
 
     [TestMethod]
     public void GetState_NothingToBillAfterDraft() =>
-        AssertState(CalculationRunState.NothingToBillAfterDraft, InitialRun with { BillingFile = new() { IsLatest = false } }, Decisions(rejected: 3));
-
-    [TestMethod]
-    [DataRow(CalculationRunState.CalculationRunning, "Calculation running", "govuk-tag govuk-tag--blue")]
-    [DataRow(CalculationRunState.CalculationFailed, "Calculation failed", "govuk-tag govuk-tag--red")]
-    [DataRow(CalculationRunState.TestRun, "Test run completed", "govuk-tag govuk-tag--grey")]
-    [DataRow(CalculationRunState.DecisionsInProgress, "Accept or reject billing instructions", "govuk-tag govuk-tag--yellow")]
-    [DataRow(CalculationRunState.DraftOutOfDate, "Generate billing file", "govuk-tag govuk-tag--yellow")]
-    [DataRow(CalculationRunState.Completed, "Completed", "govuk-tag govuk-tag--green")]
-    public void Status_ShowsTheLabelAndColourForTheState(CalculationRunState state, string status, string tagClass)
-    {
-        Assert.AreEqual(status, state.Status);
-        Assert.AreEqual(tagClass, state.StatusTagClass);
-    }
+        AssertState(CalculationRunState.NothingToBillAfterDraft, AcceptOrRejectRun with { BillingFile = new() { IsLatest = false } }, Decisions(rejected: 3));
 
     private static BillingDecisionsViewModel Decisions(int pending = 0, int accepted = 0, int rejected = 0, int noAction = 0) =>
         new() { Pending = pending, Accepted = accepted, Rejected = rejected, NoAction = noAction };

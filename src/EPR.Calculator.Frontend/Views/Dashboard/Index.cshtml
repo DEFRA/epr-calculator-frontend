@@ -121,7 +121,7 @@
                             <td class="govuk-table__cell">
                                 @if (calculation.HasTag)
                                 {
-                                    <strong class="@calculation.TagStyle">@calculation.Run.ClassificationStatusLabel</strong>
+                                    <strong class="@calculation.Run.RunStatus.TagClass">@calculation.Run.RunStatus.Label</strong>
                                 }
                             </td>
                         </tr>
