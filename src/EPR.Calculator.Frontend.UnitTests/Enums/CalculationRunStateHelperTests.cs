@@ -74,8 +74,8 @@ public class CalculationRunStateHelperTests
         AssertState(CalculationRunState.Completed, InitialRun with { BillingFile = new() { IsShared = true } });
 
     [TestMethod]
-    public void GetState_IsNull_WhenTheCalculationFailed() =>
-        AssertState(null, InitialRun with { CalculationRunStatus = CalculationRunStatus.Errored }, Decisions(accepted: 1));
+    public void GetState_CalculationFailed() =>
+        AssertState(CalculationRunState.CalculationFailed, InitialRun with { CalculationRunStatus = CalculationRunStatus.Errored }, Decisions(accepted: 1));
 
     [TestMethod]
     public void GetState_ReadyToReview_WhenTheRunHasNoProducers() =>
@@ -97,6 +97,7 @@ public class CalculationRunStateHelperTests
 
     [TestMethod]
     [DataRow(CalculationRunState.CalculationRunning, "Calculation running", "govuk-tag govuk-tag--blue")]
+    [DataRow(CalculationRunState.CalculationFailed, "Calculation failed", "govuk-tag govuk-tag--red")]
     [DataRow(CalculationRunState.TestRun, "Test run completed", "govuk-tag govuk-tag--grey")]
     [DataRow(CalculationRunState.DecisionsInProgress, "Accept or reject billing instructions", "govuk-tag govuk-tag--yellow")]
     [DataRow(CalculationRunState.DraftOutOfDate, "Generate billing file", "govuk-tag govuk-tag--yellow")]

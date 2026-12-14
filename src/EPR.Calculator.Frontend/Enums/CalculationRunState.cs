@@ -6,6 +6,7 @@ namespace EPR.Calculator.Frontend.Enums;
 public enum CalculationRunState
 {
     CalculationRunning,
+    CalculationFailed,
     AwaitingClassification,
     TestRun,
     ReadyToReview,
@@ -29,7 +30,7 @@ public static class CalculationRunStateHelper
     /// <param name="decisions">Only needed for Initial and Recalculation runs that haven't been shared.</param>
     public static CalculationRunState? GetState(CalculatorRunDto run, BillingDecisionsViewModel? decisions) => run switch
     {
-        { CalculationRunStatus: CalculationRunStatus.Errored } => null,
+        { CalculationRunStatus: CalculationRunStatus.Errored } => CalculationRunState.CalculationFailed,
         { CalculationRunStatus: CalculationRunStatus.Started } => CalculationRunState.CalculationRunning,
         { BillingFile.IsShared: true } => CalculationRunState.Completed,
         { RunClassification: RunClassification.None, CalculationRunStatus: CalculationRunStatus.Completed } => CalculationRunState.AwaitingClassification,
@@ -55,6 +56,7 @@ public static class CalculationRunStateHelper
         public string Status => state switch
         {
             CalculationRunState.CalculationRunning => "Calculation running",
+            CalculationRunState.CalculationFailed => "Calculation failed",
             CalculationRunState.AwaitingClassification => "Awaiting classification",
             CalculationRunState.TestRun => "Test run completed",
             CalculationRunState.ReadyToReview or CalculationRunState.DecisionsInProgress
@@ -68,6 +70,7 @@ public static class CalculationRunStateHelper
         public string StatusTagClass => state switch
         {
             CalculationRunState.Completed => "govuk-tag govuk-tag--green",
+            CalculationRunState.CalculationFailed => "govuk-tag govuk-tag--red",
             CalculationRunState.TestRun => "govuk-tag govuk-tag--grey",
             CalculationRunState.CalculationRunning or CalculationRunState.BillingFileGenerating => "govuk-tag govuk-tag--blue",
             _ => "govuk-tag govuk-tag--yellow"

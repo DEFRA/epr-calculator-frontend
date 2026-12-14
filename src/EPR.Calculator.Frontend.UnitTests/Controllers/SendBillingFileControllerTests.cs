@@ -229,7 +229,7 @@ public class SendBillingFileControllerTests
     }
 
     [TestMethod]
-    public async Task Submit_ApiUnprocessableEntityAndRunStillShareable_RedirectsToStandardError()
+    public async Task Submit_ApiUnprocessableEntityAndRunStillShareable_RedirectsToNotShared()
     {
         // Arrange
         const int runId = 46;
@@ -243,12 +243,13 @@ public class SendBillingFileControllerTests
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual("Index", result.ActionName);
-        Assert.AreEqual("StandardError", result.ControllerName);
+        Assert.AreEqual(ActionNames.NotShared, result.ActionName);
+        Assert.IsNull(result.ControllerName);
+        Assert.AreEqual(runId, result.RouteValues!["runId"]);
     }
 
     [TestMethod]
-    public async Task Submit_ApiError_RedirectsToStandardError()
+    public async Task Submit_ApiError_RedirectsToNotShared()
     {
         // Arrange
         const int runId = 44;
@@ -271,8 +272,19 @@ public class SendBillingFileControllerTests
 
         // Assert
         Assert.IsNotNull(result);
-        Assert.AreEqual("Index", result.ActionName);
-        Assert.AreEqual("StandardError", result.ControllerName);
+        Assert.AreEqual(ActionNames.NotShared, result.ActionName);
+        Assert.IsNull(result.ControllerName);
+        Assert.AreEqual(runId, result.RouteValues!["runId"]);
+    }
+
+    [TestMethod]
+    public void NotShared_ShowsTheNotSharedPageForTheRun()
+    {
+        var result = BuildController().NotShared(47) as ViewResult;
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ViewNames.SendBillingFileNotShared, result.ViewName);
+        Assert.AreEqual(47, result.Model);
     }
 
     private void SetupShareApiResponse(HttpStatusCode statusCode)

@@ -65,8 +65,11 @@ public class SendBillingFileController(
         logger.LogInformation("1.Request (send billing file) not accepted response code: {StatusCode}", response.StatusCode);
         var contentString = await response.Content.ReadAsStringAsync();
         logger.LogInformation("2.Request (send billing file) not accepted response message: {ContentString}", contentString);
-        return RedirectToError();
+        return RedirectToAction(ActionNames.NotShared, new { runId = model.RunId });
     }
+
+    [HttpGet("{runId:int}/NotShared")]
+    public IActionResult NotShared(int runId) => View(ViewNames.SendBillingFileNotShared, runId);
 
     private IActionResult? RedirectIfNotShareable(CalculatorRunDto run)
     {

@@ -52,16 +52,15 @@ public class CalculationRunDetailsControllerTests
     }
 
     [TestMethod]
-    public async Task Index_WhenTheCalculationFailed_ShowsTheFailedPage()
+    public async Task Index_WhenTheCalculationFailed_ShowsTheFailedState()
     {
-        var run = new CalculatorRunDto { RunId = RunId, CalculationRunStatus = CalculationRunStatus.Errored };
-        SetupRun(run);
+        SetupRun(new CalculatorRunDto { RunId = RunId, CalculationRunStatus = CalculationRunStatus.Errored });
 
         var result = await controller.Index(RunId) as ViewResult;
 
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ViewNames.CalculationRunDetailsFailed, result.ViewName);
-        Assert.AreSame(run, result.Model);
+        var model = result?.Model as CalculationRunDetailsViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(CalculationRunState.CalculationFailed, model.State);
     }
 
     [TestMethod]
