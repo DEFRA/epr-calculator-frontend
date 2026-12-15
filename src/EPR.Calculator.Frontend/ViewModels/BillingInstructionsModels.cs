@@ -24,6 +24,25 @@ public record BillingInstructionsViewModel
     public bool HasNoSelectionError { get; set; }
     public bool HasEmptySearchError { get; set; }
     public string? InvalidOrganisationId { get; set; }
+
+    public DraftBillingFileReadiness Readiness =>
+        (StatusCounts.GetValueOrDefault(BillingStatus.Accepted),
+         StatusCounts.GetValueOrDefault(BillingStatus.Rejected),
+         StatusCounts.GetValueOrDefault(BillingStatus.Pending)) switch
+        {
+            (_, _, > 0) => DraftBillingFileReadiness.AwaitingDecisions,
+            (> 0, _, _) => DraftBillingFileReadiness.ReadyToCheck,
+            (_, > 0, _) => DraftBillingFileReadiness.NothingAccepted,
+            _ => DraftBillingFileReadiness.AllNoAction
+        };
+
+    public enum DraftBillingFileReadiness
+    {
+        AwaitingDecisions,
+        ReadyToCheck,
+        NothingAccepted,
+        AllNoAction
+    }
 }
 
 public record BillingInstructionsSelectModel : BillingInstructionsIndexModel
