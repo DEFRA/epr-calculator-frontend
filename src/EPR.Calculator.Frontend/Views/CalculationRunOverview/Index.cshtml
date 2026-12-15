@@ -124,7 +124,7 @@
 
                             @if (Model.IsNewBillingRunAllowed)
                             {
-                                <a class="govuk-button govuk-button--secondary" role="button" href="@Url.Action(ActionNames.GenerateDraftBillingFile, ControllerNames.CalculationRunOverview, new { Model.Run.RunId })">
+                                <a class="govuk-button govuk-button--secondary" role="button" href="@Url.RouteUrl(RouteNames.DraftBillingFileCheck, new { runId = Model.Run.RunId, fromCalculationDetails = true })">
                                     @(BillingInstructionConstants.GenerateNewDraftBillingFile)
                                 </a>
                             }

@@ -91,6 +91,26 @@ public class DesignatedRunWithBillingFileControllerTests
     }
 
     [TestMethod]
+    public async Task Index_BillingFileShared_RedirectsToCompletedRun()
+    {
+        // Arrange
+        const int runId = 9;
+        var run = CreateCalculatorRun(runId);
+        apiService
+            .Setup(service => service.GetCalculatorRun(runId))
+            .ReturnsAsync(run with { BillingFile = run.BillingFile! with { IsShared = true } });
+
+        // Act
+        var result = await controller.Index(runId) as RedirectToActionResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ActionNames.Index, result.ActionName);
+        Assert.AreEqual("CompletedRun", result.ControllerName);
+        Assert.AreEqual(runId, result.RouteValues!["runId"]);
+    }
+
+    [TestMethod]
     public async Task Index_UserNameMissing_UsesUnknownUser()
     {
         // Arrange

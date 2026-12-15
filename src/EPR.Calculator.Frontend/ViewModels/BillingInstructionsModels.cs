@@ -24,6 +24,7 @@ public record BillingInstructionsViewModel
     public bool HasNoSelectionError { get; set; }
     public bool HasEmptySearchError { get; set; }
     public string? InvalidOrganisationId { get; set; }
+    public bool IsDraftBillingFileUpToDate { get; set; }
 }
 
 public record BillingInstructionsSelectModel : BillingInstructionsIndexModel
