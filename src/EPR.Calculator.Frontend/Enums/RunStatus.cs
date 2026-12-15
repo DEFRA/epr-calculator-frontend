@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace EPR.Calculator.Frontend.Enums;
 
+/// <summary>Mirrors the API's RunStatus, returned by v1/calculatorRuns and v1/calculatorRuns/{runId}; keep the values in step.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum RunStatus
 {
@@ -18,6 +19,7 @@ public enum RunStatus
     Completed
 }
 
+/// <summary>The Status tag on the home page and the calculation run details page, shared so the two always match.</summary>
 public static class RunStatusExtensions
 {
     extension(RunStatus status)

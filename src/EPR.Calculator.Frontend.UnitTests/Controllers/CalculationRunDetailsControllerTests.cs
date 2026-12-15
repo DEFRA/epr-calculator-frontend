@@ -34,7 +34,7 @@ public class CalculationRunDetailsControllerTests
 
         var model = result?.Model as CalculationRunDetailsViewModel;
         Assert.IsNotNull(model);
-        Assert.AreEqual(CalculationRunState.AwaitingClassification, model.State);
+        Assert.AreEqual(RunDetailsPageState.AwaitingClassification, model.State);
         apiService.Verify(s => s.CallApi(It.IsAny<HttpMethod>(), It.IsAny<string>(), It.IsAny<IDictionary<string, string?>?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -48,7 +48,7 @@ public class CalculationRunDetailsControllerTests
 
         var model = result?.Model as CalculationRunDetailsViewModel;
         Assert.IsNotNull(model);
-        Assert.AreEqual(CalculationRunState.DecisionsInProgress, model.State);
+        Assert.AreEqual(RunDetailsPageState.AcceptOrRejectInProgress, model.State);
     }
 
     [TestMethod]
@@ -60,7 +60,7 @@ public class CalculationRunDetailsControllerTests
 
         var model = result?.Model as CalculationRunDetailsViewModel;
         Assert.IsNotNull(model);
-        Assert.AreEqual(CalculationRunState.CalculationFailed, model.State);
+        Assert.AreEqual(RunDetailsPageState.CalculationFailed, model.State);
     }
 
     [TestMethod]
