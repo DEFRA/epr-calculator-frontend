@@ -198,15 +198,6 @@ public class BillingInstructionsController(
         return Ok(new { summary = ARJourneySessionHelper.GetSelectionSummary(HttpContext.Session) });
     }
 
-    /// <summary>
-    ///     Displays the billing file shared confirmation screen.
-    /// </summary>
-    [Route("BillingFileSuccess/{runId:int}")]
-    public IActionResult BillingFileSuccess(int runId)
-    {
-        return View(ViewNames.BillingConfirmationSuccess, new BillingFileSuccessViewModel { RunId = runId });
-    }
-
     private async Task<ProducerBillingInstructionsResponseDto?> GetBillingData(int runId, BillingInstructionsIndexModel request)
     {
         var requestDto = new ProducerBillingInstructionsRequestDto

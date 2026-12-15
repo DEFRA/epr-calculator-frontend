@@ -184,7 +184,7 @@ public class SendBillingFileControllerTests
         // Assert
         Assert.IsNotNull(result);
         Assert.AreEqual(ActionNames.BillingFileSuccess, result.ActionName);
-        Assert.AreEqual(CommonUtil.GetControllerName(typeof(BillingInstructionsController)), result.ControllerName);
+        Assert.IsNull(result.ControllerName);
         Assert.AreEqual(runId, result.RouteValues!["runId"]);
         Assert.AreEqual(HttpMethod.Post, capturedMethod);
         Assert.AreEqual($"v2/prepareBillingFileSendToFSS/{runId}", capturedRelativePath);
@@ -275,6 +275,16 @@ public class SendBillingFileControllerTests
         Assert.AreEqual(ActionNames.NotShared, result.ActionName);
         Assert.IsNull(result.ControllerName);
         Assert.AreEqual(runId, result.RouteValues!["runId"]);
+    }
+
+    [TestMethod]
+    public void BillingFileSuccess_ShowsTheBillingFileSharedPageForTheRun()
+    {
+        var result = BuildController().BillingFileSuccess(47) as ViewResult;
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(ViewNames.BillingConfirmationSuccess, result.ViewName);
+        Assert.AreEqual(47, (result.Model as BillingFileSuccessViewModel)?.RunId);
     }
 
     [TestMethod]

@@ -47,7 +47,7 @@ public class SendBillingFileController(
         var response = await eprCalculatorApiService.CallApi(HttpMethod.Post, $"v2/prepareBillingFileSendToFSS/{model.RunId}");
 
         if (response.StatusCode == HttpStatusCode.Accepted)
-            return RedirectToAction(ActionNames.BillingFileSuccess, CommonUtil.GetControllerName(typeof(BillingInstructionsController)), new { runId = model.RunId });
+            return RedirectToAction(ActionNames.BillingFileSuccess, new { runId = model.RunId });
 
         if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
         {
@@ -67,6 +67,10 @@ public class SendBillingFileController(
         logger.LogInformation("2.Request (send billing file) not accepted response message: {ContentString}", contentString);
         return RedirectToAction(ActionNames.NotShared, new { runId = model.RunId });
     }
+
+    [HttpGet("/BillingFileSuccess/{runId:int}")]
+    public IActionResult BillingFileSuccess(int runId) =>
+        View(ViewNames.BillingConfirmationSuccess, new BillingFileSuccessViewModel { RunId = runId });
 
     [HttpGet("{runId:int}/NotShared")]
     public IActionResult NotShared(int runId) => View(ViewNames.SendBillingFileNotShared, runId);
