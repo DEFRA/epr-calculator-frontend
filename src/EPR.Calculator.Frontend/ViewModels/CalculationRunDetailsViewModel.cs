@@ -6,5 +6,5 @@ namespace EPR.Calculator.Frontend.ViewModels;
 public record CalculationRunDetailsViewModel
 {
     public required CalculatorRunDto Run { get; init; }
-    public required CalculationRunState State { get; init; }
+    public required RunDetailsPageState State { get; init; }
 }

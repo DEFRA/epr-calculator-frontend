@@ -19,7 +19,7 @@ public class CalculationRunDetailsController(IEprCalculatorApiService eprCalcula
 
         var decisions = HasBillingDecisions(run) ? await eprCalculatorApiService.GetBillingDecisions(runId) : null;
 
-        return CalculationRunStateHelper.GetState(run, decisions) is { } state
+        return RunDetailsPageStateHelper.GetState(run, decisions) is { } state
             ? View(new CalculationRunDetailsViewModel { Run = run, State = state })
             : RedirectToAction(ActionNames.Index, ControllerNames.Dashboard);
     }

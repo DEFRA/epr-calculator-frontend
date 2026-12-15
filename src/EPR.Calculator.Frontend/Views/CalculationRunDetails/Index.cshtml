@@ -14,13 +14,13 @@
     var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId });
     var deleteUrl = Url.Action(ActionNames.Index, ControllerNames.CalculationRunDelete, new { runId });
 
-    var canChangeClassification = state is not (CalculationRunState.CalculationRunning or CalculationRunState.CalculationFailed or CalculationRunState.BillingFileGenerating or CalculationRunState.Completed);
+    var canChangeClassification = state is not (RunDetailsPageState.CalculationRunning or RunDetailsPageState.CalculationFailed or RunDetailsPageState.BillingFileGenerating or RunDetailsPageState.Completed);
 
     var classificationWarning = state switch
     {
-        CalculationRunState.DraftReadyToShare => "If you change the classification after a draft billing file exists, you will have to redo the billing instructions and regenerate the billing file.",
-        CalculationRunState.DraftOutOfDate => "If you change the classification, your accept or reject decisions will be cleared and the draft billing file will no longer be valid. You will need to review the billing instructions and generate a new draft billing file.",
-        CalculationRunState.BillingFileFailed => "If you change the classification, your accept or reject decisions will be cleared. You will need to review the billing instructions again before generating a draft billing file.",
+        RunDetailsPageState.ShareBillingFile => "If you change the classification after a draft billing file exists, you will have to redo the billing instructions and regenerate the billing file.",
+        RunDetailsPageState.GenerateBillingFileDraftOutOfDate => "If you change the classification, your accept or reject decisions will be cleared and the draft billing file will no longer be valid. You will need to review the billing instructions and generate a new draft billing file.",
+        RunDetailsPageState.BillingFileGenerationFailed => "If you change the classification, your accept or reject decisions will be cleared. You will need to review the billing instructions again before generating a draft billing file.",
         _ => null
     };
 
@@ -34,43 +34,43 @@
 
     (string Text, string? Url, string? Hint, bool IsHintBold)[] tiles = state switch
     {
-        CalculationRunState.CalculationRunning =>
+        RunDetailsPageState.CalculationRunning =>
         [
             Tile("Classify this calculation", hint: "You can do this once the calculation has finished."),
             Tile(AcceptOrRejectAndGenerate, hint: ClassifyFirst),
             Tile(ShareWithFss, hint: ClassifyAndGenerateFirst)
         ],
-        CalculationRunState.AwaitingClassification =>
+        RunDetailsPageState.AwaitingClassification =>
         [
             Tile("Classify this calculation", changeClassificationUrl),
             Tile(AcceptOrRejectAndGenerate, hint: ClassifyFirst),
             Tile(ShareWithFss, hint: ClassifyAndGenerateFirst)
         ],
-        CalculationRunState.TestRun =>
+        RunDetailsPageState.TestRunCompleted =>
         [
             Tile(ChangeThisClassification, changeClassificationUrl, "Change this run's classification."),
             Tile("Billing instructions", hint: "Test runs cannot have billing instructions.", isHintBold: true),
             Tile(ShareWithFss, hint: "Test runs cannot have a billing file to share.", isHintBold: true)
         ],
-        CalculationRunState.ReadyToReview or CalculationRunState.DecisionsInProgress or CalculationRunState.ReadyToGenerate =>
+        RunDetailsPageState.AcceptOrRejectReadyToReview or RunDetailsPageState.AcceptOrRejectInProgress or RunDetailsPageState.GenerateBillingFile =>
         [
             Tile(ChangeThisClassification, changeClassificationUrl),
             Tile(AcceptOrRejectAndGenerate, billingInstructionsUrl),
             Tile(ShareWithFss, hint: "Generate a draft billing file before sharing it.", isHintBold: true)
         ],
-        CalculationRunState.DraftReadyToShare =>
+        RunDetailsPageState.ShareBillingFile =>
         [
             Tile(ChangeThisClassification, changeClassificationUrl),
             Tile("Amend the billing instructions and regenerate the draft billing file", billingInstructionsUrl),
             Tile(ShareWithFss, Url.Action(ActionNames.Index, ControllerNames.SendBillingFile, new { runId }))
         ],
-        CalculationRunState.BillingFileFailed =>
+        RunDetailsPageState.BillingFileGenerationFailed =>
         [
             Tile(ChangeThisClassification, changeClassificationUrl),
             Tile("Generate a draft billing file", hint: "Use Retry to try generating the file again."),
             Tile(ShareWithFss, hint: "This can only be done once the billing file is ready.", isHintBold: true)
         ],
-        CalculationRunState.Completed =>
+        RunDetailsPageState.Completed =>
         [
             Tile("The classification cannot be changed once the billing file is shared."),
             Tile("Billing instructions cannot be changed once the billing file is shared."),
@@ -95,7 +95,7 @@
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-        @if (state is CalculationRunState.BillingFileFailed)
+        @if (state is RunDetailsPageState.BillingFileGenerationFailed)
         {
             <div class="govuk-error-summary" data-module="govuk-error-summary">
                 <div role="alert">
@@ -108,7 +108,7 @@
                 </div>
             </div>
         }
-        @if (state is CalculationRunState.CalculationFailed)
+        @if (state is RunDetailsPageState.CalculationFailed)
         {
             <div class="govuk-error-summary" data-module="govuk-error-summary">
                 <div role="alert">
@@ -125,10 +125,10 @@
         @{
             (string Title, string Text)? banner = state switch
             {
-                CalculationRunState.BillingFileGenerating => ("Your draft billing file is still generating", "This can take up to 15 minutes. Refresh the page to check whether it is ready."),
-                CalculationRunState.DraftOutOfDate => ("The draft billing file is out of date", "Billing instructions have changed since this draft was generated. Regenerate the draft billing file before downloading or sharing it."),
-                CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAllNoAction => ("You do not need to generate a draft billing file", "No billing instructions have been accepted for this run, so there is nothing to bill. This means nothing needs to be shared with the Financial Services Supplier (FSS)."),
-                CalculationRunState.NothingToBillAfterDraft => ("You do not need to generate a draft billing file", "The billing instructions have changed and none are now accepted, so there is nothing to bill or send to the Financial Services Supplier (FSS). You can amend the billing instructions if needed."),
+                RunDetailsPageState.BillingFileGenerating => ("Your draft billing file is still generating", "This can take up to 15 minutes. Refresh the page to check whether it is ready."),
+                RunDetailsPageState.GenerateBillingFileDraftOutOfDate => ("The draft billing file is out of date", "Billing instructions have changed since this draft was generated. Regenerate the draft billing file before downloading or sharing it."),
+                RunDetailsPageState.AcceptOrRejectNothingToBill or RunDetailsPageState.AcceptOrRejectAllNoAction => ("You do not need to generate a draft billing file", "No billing instructions have been accepted for this run, so there is nothing to bill. This means nothing needs to be shared with the Financial Services Supplier (FSS)."),
+                RunDetailsPageState.AcceptOrRejectNothingToBillAfterDraft => ("You do not need to generate a draft billing file", "The billing instructions have changed and none are now accepted, so there is nothing to bill or send to the Financial Services Supplier (FSS). You can amend the billing instructions if needed."),
                 _ => null
             };
         }
@@ -149,17 +149,17 @@
         @{
             var intro = state switch
             {
-                CalculationRunState.CalculationRunning => "This calculation is still running. Refresh this page to check whether it has finished.",
-                CalculationRunState.AwaitingClassification => "Classify this calculation before reviewing the billing instructions and generating a draft billing file.",
-                CalculationRunState.TestRun => "Download the results file to review it. Test runs cannot be used to generate or share a billing file.",
-                CalculationRunState.ReadyToReview => "Accept or reject each billing instruction before you generate the draft billing file.",
-                CalculationRunState.DecisionsInProgress or CalculationRunState.ReadyToGenerate => "Your billing decisions have been saved. Review them when you are ready to generate the draft billing file.",
-                CalculationRunState.BillingFileGenerating => "Refresh this page to check whether the draft billing file is ready.",
-                CalculationRunState.DraftReadyToShare => "Review the draft billing file and share it with the Financial Services Supplier (FSS).",
-                CalculationRunState.DraftOutOfDate => "Regenerate the draft billing file before downloading or sharing it.",
-                CalculationRunState.BillingFileFailed => "Try generating the draft billing file again.",
-                CalculationRunState.NothingToBillAfterDraft => "You can amend the billing instructions or change the classification.",
-                CalculationRunState.CalculationFailed or CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAllNoAction => null,
+                RunDetailsPageState.CalculationRunning => "This calculation is still running. Refresh this page to check whether it has finished.",
+                RunDetailsPageState.AwaitingClassification => "Classify this calculation before reviewing the billing instructions and generating a draft billing file.",
+                RunDetailsPageState.TestRunCompleted => "Download the results file to review it. Test runs cannot be used to generate or share a billing file.",
+                RunDetailsPageState.AcceptOrRejectReadyToReview => "Accept or reject each billing instruction before you generate the draft billing file.",
+                RunDetailsPageState.AcceptOrRejectInProgress or RunDetailsPageState.GenerateBillingFile => "Your billing decisions have been saved. Review them when you are ready to generate the draft billing file.",
+                RunDetailsPageState.BillingFileGenerating => "Refresh this page to check whether the draft billing file is ready.",
+                RunDetailsPageState.ShareBillingFile => "Review the draft billing file and share it with the Financial Services Supplier (FSS).",
+                RunDetailsPageState.GenerateBillingFileDraftOutOfDate => "Regenerate the draft billing file before downloading or sharing it.",
+                RunDetailsPageState.BillingFileGenerationFailed => "Try generating the draft billing file again.",
+                RunDetailsPageState.AcceptOrRejectNothingToBillAfterDraft => "You can amend the billing instructions or change the classification.",
+                RunDetailsPageState.CalculationFailed or RunDetailsPageState.AcceptOrRejectNothingToBill or RunDetailsPageState.AcceptOrRejectAllNoAction => null,
                 _ => "This billing file has been shared with the Financial Services Supplier (FSS). You can download the files, but you cannot change this run."
             };
         }
@@ -211,7 +211,7 @@
                 DetailsRow("Financial year", run.RelativeYear.ToFinancialYear());
                 DetailsRow("Calculation date and time", run.CreatedAt.DisplayAsLongDateAtTime());
                 DetailsRow("Run by", run.CreatedBy);
-                if (state is CalculationRunState.Completed && run.BillingFile is { } sharedFile)
+                if (state is RunDetailsPageState.Completed && run.BillingFile is { } sharedFile)
                 {
                     DetailsRow("Billing file shared", sharedFile.SharedAt?.DisplayAsLongDateAtTime());
                     DetailsRow("Shared by", sharedFile.SharedBy);
@@ -220,7 +220,7 @@
         </dl>
 
         <h2 class="govuk-heading-l">Downloadable files</h2>
-        @if (state is CalculationRunState.CalculationFailed)
+        @if (state is RunDetailsPageState.CalculationFailed)
         {
             <p class="govuk-body">No results file was generated.</p>
         }
@@ -246,26 +246,26 @@
                     }
 
                     DownloadRow("Results file", "Download results file",
-                        state is CalculationRunState.CalculationRunning ? null : Url.Action(ActionNames.DownloadResultFile, ControllerNames.FileDownloadController, new { runId }));
+                        state is RunDetailsPageState.CalculationRunning ? null : Url.Action(ActionNames.DownloadResultFile, ControllerNames.FileDownloadController, new { runId }));
 
                     var billingFileLabel = state switch
                     {
-                        CalculationRunState.Completed => "Billing file",
-                        CalculationRunState.DraftReadyToShare or CalculationRunState.DraftOutOfDate or CalculationRunState.BillingFileGenerating or CalculationRunState.BillingFileFailed or CalculationRunState.NothingToBillAfterDraft => "Draft billing file",
-                        CalculationRunState.DecisionsInProgress when run.BillingFile is not null => "Draft billing file",
+                        RunDetailsPageState.Completed => "Billing file",
+                        RunDetailsPageState.ShareBillingFile or RunDetailsPageState.GenerateBillingFileDraftOutOfDate or RunDetailsPageState.BillingFileGenerating or RunDetailsPageState.BillingFileGenerationFailed or RunDetailsPageState.AcceptOrRejectNothingToBillAfterDraft => "Draft billing file",
+                        RunDetailsPageState.AcceptOrRejectInProgress when run.BillingFile is not null => "Draft billing file",
                         _ => null
                     };
 
                     if (billingFileLabel is not null)
                     {
                         DownloadRow(billingFileLabel, "Download billing file",
-                            state is CalculationRunState.Completed or CalculationRunState.DraftReadyToShare ? Url.Action(ActionNames.DownloadBillingFile, ControllerNames.FileDownloadController, new { runId }) : null);
+                            state is RunDetailsPageState.Completed or RunDetailsPageState.ShareBillingFile ? Url.Action(ActionNames.DownloadBillingFile, ControllerNames.FileDownloadController, new { runId }) : null);
                     }
                 }
             </dl>
         }
 
-        @if (state is CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAllNoAction)
+        @if (state is RunDetailsPageState.AcceptOrRejectNothingToBill or RunDetailsPageState.AcceptOrRejectAllNoAction)
         {
             <p class="govuk-body">No draft billing file is required.</p>
         }
@@ -318,15 +318,15 @@
 @{
     (string Heading, string[] Paragraphs)? nextStep = state switch
     {
-        CalculationRunState.CalculationFailed => ("Next step", ["You can delete this run if you have completed another successful calculation."]),
-        CalculationRunState.DraftOutOfDate => ("Generate new draft billing file", ["The new draft will use your saved billing decisions."]),
-        CalculationRunState.NothingToBill => ("Next step", ["All actionable billing instructions have been rejected. You can amend your decisions, change the classification using Change above, or delete this calculation."]),
-        CalculationRunState.NothingToBillAllNoAction => ("Next step",
+        RunDetailsPageState.CalculationFailed => ("Next step", ["You can delete this run if you have completed another successful calculation."]),
+        RunDetailsPageState.GenerateBillingFileDraftOutOfDate => ("Generate new draft billing file", ["The new draft will use your saved billing decisions."]),
+        RunDetailsPageState.AcceptOrRejectNothingToBill => ("Next step", ["All actionable billing instructions have been rejected. You can amend your decisions, change the classification using Change above, or delete this calculation."]),
+        RunDetailsPageState.AcceptOrRejectAllNoAction => ("Next step",
         [
             "All billing instructions are No action. There are no decisions to accept or reject. Continue to view the billing instructions.",
             "You can change the classification using Change above, or delete this calculation."
         ]),
-        CalculationRunState.NothingToBillAfterDraft => ("Review billing instructions", ["The previous draft is unavailable because your billing decisions have changed. A new draft can only be generated when all actionable instructions have a decision and at least one is accepted. Continue is unavailable while there is nothing to share."]),
+        RunDetailsPageState.AcceptOrRejectNothingToBillAfterDraft => ("Review billing instructions", ["The previous draft is unavailable because your billing decisions have changed. A new draft can only be generated when all actionable instructions have a decision and at least one is accepted. Continue is unavailable while there is nothing to share."]),
         _ => null
     };
 }
@@ -343,7 +343,7 @@
     </div>
 }
 
-@if (state is CalculationRunState.BillingFileFailed)
+@if (state is RunDetailsPageState.BillingFileGenerationFailed)
 {
     <form id="retry-form" method="post" action="@Url.RouteUrl(RouteNames.DraftBillingFileRetry, new { runId })">
         @Html.AntiForgeryToken()
@@ -351,16 +351,16 @@
 }
 
 <div class="govuk-button-group">
-    @if (state is CalculationRunState.BillingFileFailed)
+    @if (state is RunDetailsPageState.BillingFileGenerationFailed)
     {
         <button id="retry" type="submit" form="retry-form" class="govuk-button" data-module="govuk-button">Retry</button>
     }
     @{
         (string Text, string? Url)? primaryButton = state switch
         {
-            CalculationRunState.DraftOutOfDate => ("Generate new draft billing file", Url.RouteUrl(RouteNames.DraftBillingFileCheck, new { runId, fromCalculationDetails = true })),
-            CalculationRunState.NothingToBill or CalculationRunState.NothingToBillAfterDraft => ("Amend billing instructions", billingInstructionsUrl),
-            CalculationRunState.NothingToBillAllNoAction => ("View billing instructions", billingInstructionsUrl),
+            RunDetailsPageState.GenerateBillingFileDraftOutOfDate => ("Generate new draft billing file", Url.RouteUrl(RouteNames.DraftBillingFileCheck, new { runId, fromCalculationDetails = true })),
+            RunDetailsPageState.AcceptOrRejectNothingToBill or RunDetailsPageState.AcceptOrRejectNothingToBillAfterDraft => ("Amend billing instructions", billingInstructionsUrl),
+            RunDetailsPageState.AcceptOrRejectAllNoAction => ("View billing instructions", billingInstructionsUrl),
             _ => null
         };
     }
@@ -368,7 +368,7 @@
     {
         <a href="@button.Url" role="button" draggable="false" class="govuk-button" data-module="govuk-button">@button.Text</a>
     }
-    @if (state is CalculationRunState.CalculationFailed)
+    @if (state is RunDetailsPageState.CalculationFailed)
     {
         <a href="@deleteUrl" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Delete calculation</a>
     }
@@ -378,14 +378,14 @@
             Delete calculation
         </a>
     }
-    @if (state is CalculationRunState.BillingFileGenerating)
+    @if (state is RunDetailsPageState.BillingFileGenerating)
     {
         <a href="@Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId })" class="govuk-link govuk-link--no-visited-state">Refresh the page</a>
     }
     <a href="@dashboardUrl" class="govuk-link govuk-link--no-visited-state">Back to dashboard</a>
 </div>
 
-@if (state is CalculationRunState.BillingFileFailed)
+@if (state is RunDetailsPageState.BillingFileGenerationFailed)
 {
     <script type="text/javascript" nonce="@Context.Items["CspNonce"]">
         document.getElementById('retry-link').addEventListener('click', event => {
