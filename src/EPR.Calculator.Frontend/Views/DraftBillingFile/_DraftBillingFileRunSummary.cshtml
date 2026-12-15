@@ -1,0 +1,16 @@
+@model CalculatorRunDto
+
+<dl class="govuk-summary-list">
+    <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">Run name</dt>
+        <dd class="govuk-summary-list__value govuk-!-text-align-right govuk-!-text-break-word">@Model.RunName</dd>
+    </div>
+    <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">Calculation ID</dt>
+        <dd class="govuk-summary-list__value govuk-!-text-align-right">@Model.RunId</dd>
+    </div>
+    <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">Financial year</dt>
+        <dd class="govuk-summary-list__value govuk-!-text-align-right">@Model.RelativeYear.ToFinancialYear()</dd>
+    </div>
+</dl>

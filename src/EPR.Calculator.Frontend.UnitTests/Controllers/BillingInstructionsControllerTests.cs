@@ -244,6 +244,70 @@ public class BillingInstructionsControllerTests
     }
 
     [TestMethod]
+    [DataRow("a", null)]
+    [DataRow("99999999999", null)]
+    [DataRow("0", 0)]
+    [DataRow("-1", -1)]
+    public async Task IndexAsync_WhenSearchIsNotAValidId_ShowsNoOrganisations(string searchText, int? organisationId)
+    {
+        // Arrange
+        var viewModel = CreateViewModel();
+        SetupMapperReturns(viewModel);
+        var controllerUnderTest = BuildController(HttpStatusCode.OK, CreateBillingData());
+        controllerUnderTest.ModelState.SetModelValue(nameof(BillingInstructionsIndexModel.OrganisationId), searchText, searchText);
+        var request = new BillingInstructionsIndexModel { Page = 1, PageSize = 10, OrganisationId = organisationId };
+
+        // Act
+        await controllerUnderTest.IndexAsync(RunId, request, search: true);
+
+        // Assert
+        Assert.AreEqual(searchText, viewModel.InvalidOrganisationId);
+        Assert.IsFalse(viewModel.HasEmptySearchError);
+        mockMapper.Verify(
+            m => m.MapToViewModel(
+                It.Is<ProducerBillingInstructionsResponseDto>(dto =>
+                    dto.Records.Count == 0 && !dto.AllProducerIds.Any() && dto.TotalRecords == 0 && dto.RunName == "Test Run"),
+                It.Is<BillingInstructionsIndexModel>(r => r.OrganisationId == null),
+                false,
+                false),
+            Times.Once);
+    }
+
+    [TestMethod]
+    [DataRow("", true, true)]
+    [DataRow(" ", true, true)]
+    [DataRow("", false, false)]
+    [DataRow("123", true, false)]
+    public async Task IndexAsync_ShowsEmptySearchErrorOnlyWhenSearchButtonUsed(string searchText, bool search, bool expectedError)
+    {
+        // Arrange
+        var viewModel = CreateViewModel();
+        SetupMapperReturns(viewModel);
+        var controllerUnderTest = BuildController(HttpStatusCode.OK, CreateBillingData());
+        controllerUnderTest.ModelState.SetModelValue(nameof(BillingInstructionsIndexModel.OrganisationId), searchText, searchText);
+        var request = new BillingInstructionsIndexModel
+        {
+            Page = 1,
+            PageSize = 10,
+            OrganisationId = int.TryParse(searchText, out var id) ? id : null
+        };
+
+        // Act
+        await controllerUnderTest.IndexAsync(RunId, request, search);
+
+        // Assert
+        Assert.AreEqual(expectedError, viewModel.HasEmptySearchError);
+        Assert.IsNull(viewModel.InvalidOrganisationId);
+        mockMapper.Verify(
+            m => m.MapToViewModel(
+                It.Is<ProducerBillingInstructionsResponseDto>(dto => dto.Records.Count > 0),
+                It.IsAny<BillingInstructionsIndexModel>(),
+                false,
+                false),
+            Times.Once);
+    }
+
+    [TestMethod]
     public void ProcessSelection_RedirectsToIndexWithRunId()
     {
         // Arrange
@@ -589,32 +653,6 @@ public class BillingInstructionsControllerTests
         Assert.AreEqual("StandardError", result.ControllerName);
         CollectionAssert.AreEquivalent(new[] { 11, 22 }, ARJourneySessionHelper.GetFromSession(session).ToArray());
         Assert.IsFalse(session.Keys.Contains(SessionConstants.BillingDecisionSuccess));
-    }
-
-    [TestMethod]
-    public async Task GenerateDraftBillingFile_WhenApiSucceeds_RedirectsToCalculationRunOverview()
-    {
-        // Arrange
-        var controllerUnderTest = BuildController();
-
-        // Act
-        var result = await controllerUnderTest.GenerateDraftBillingFile(RunId) as RedirectToRouteResult;
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ActionNames.Index, result.RouteValues!["action"]);
-        Assert.AreEqual(ControllerNames.CalculationRunOverview, result.RouteValues["controller"]);
-        Assert.AreEqual(RunId, result.RouteValues["runId"]);
-    }
-
-    [TestMethod]
-    public async Task GenerateDraftBillingFile_WhenApiFails_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var controllerUnderTest = BuildController(HttpStatusCode.InternalServerError);
-
-        // Act & Assert
-        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => controllerUnderTest.GenerateDraftBillingFile(RunId));
     }
 
     [TestMethod]

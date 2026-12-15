@@ -3,7 +3,7 @@
 @model BillingInstructionsViewModel
 
 @{
-    ViewData["Title"] = (Model.HasNoSelectionError ? "Error: " : string.Empty) + "Accept or reject billing instructions";
+    ViewData["Title"] = (Model.HasNoSelectionError || Model.HasEmptySearchError ? "Error: " : string.Empty) + "Accept or reject billing instructions";
     // Same page without the organisation ID search, keeping filters and page size.
     var clearSearchQuery = new List<KeyValuePair<string, string?>>
     {
@@ -13,21 +13,28 @@
     clearSearchQuery.AddRange(Model.BillingStatuses.Select(x => new KeyValuePair<string, string?>(nameof(BillingInstructionsIndexModel.BillingStatuses), x.ToString())));
     var clearSearchUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId = Model.RunId }) + Microsoft.AspNetCore.Http.QueryString.Create(clearSearchQuery);
 
+    var checkBillingDecisionsQuery = clearSearchQuery
+        .Append(new(nameof(BillingInstructionsIndexModel.OrganisationId), Model.OrganisationId?.ToString()))
+        .Append(new(nameof(BillingInstructionsIndexModel.Page), Model.TablePaginationModel.Page.ToString()));
+    var checkBillingDecisionsUrl = Url.RouteUrl(RouteNames.DraftBillingFileCheck, new { runId = Model.RunId }) + Microsoft.AspNetCore.Http.QueryString.Create(checkBillingDecisionsQuery);
+
+    var searchText = Model.InvalidOrganisationId ?? Model.OrganisationId?.ToString();
+
     // Same page without the filters, keeping the organisation ID search and page size.
     var hasFilters = Model.BillingInstructions.Any() || Model.BillingStatuses.Any();
     var clearFiltersUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new RouteValueDictionary
     {
         ["runId"] = Model.RunId,
-        [nameof(BillingInstructionsIndexModel.OrganisationId)] = Model.OrganisationId,
+        [nameof(BillingInstructionsIndexModel.OrganisationId)] = searchText,
         [nameof(BillingInstructionsIndexModel.PageSize)] = Model.TablePaginationModel.PageSize,
     });
 
-    var noSearchResults = Model.OrganisationId.HasValue && !Model.TablePaginationModel.Records.Any();
+    var noSearchResults = searchText != null && !Model.TablePaginationModel.Records.Any();
 
     // Error summary links to the first selectable row, or the search box if there are none.
     var firstSelectable = Model.TablePaginationModel.Records.Cast<Organisation>()
         .FirstOrDefault(o => o.BillingInstruction != BillingInstruction.Noaction);
-    var errorLinkTarget = firstSelectable != null ? $"select-{firstSelectable.Id}" : "OrganisationId";
+    var errorLinkTarget = firstSelectable != null && !Model.HasEmptySearchError ? $"select-{firstSelectable.Id}" : "OrganisationId";
 }
 
 <vc:user-nav
@@ -39,14 +46,14 @@
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-full govuk-!-padding-top-2">
 
-            @if (Model.HasNoSelectionError)
+            @if (Model.HasNoSelectionError || Model.HasEmptySearchError)
             {
                 <div class="govuk-error-summary" data-module="govuk-error-summary">
                     <div role="alert">
                         <h2 class="govuk-error-summary__title">There is a problem</h2>
                         <div class="govuk-error-summary__body">
                             <ul class="govuk-list govuk-error-summary__list">
-                                <li><a href="#@errorLinkTarget">@ErrorMessages.BillingInstructionsNoOrgsSelected</a></li>
+                                <li><a href="#@errorLinkTarget">@(Model.HasEmptySearchError ? ErrorMessages.BillingInstructionsEmptySearch : ErrorMessages.BillingInstructionsNoOrgsSelected)</a></li>
                             </ul>
                         </div>
                     </div>
@@ -86,17 +93,24 @@
 
                 <h2 class="govuk-heading-l govuk-!-margin-bottom-4">Search for an organisation</h2>
                 <div class="search-panel">
-                    <div class="govuk-form-group">
+                    <div class="govuk-form-group @(Model.HasEmptySearchError ? "govuk-form-group--error" : "")">
                         <label class="govuk-label" for="OrganisationId">
                             Search by organisation ID
                         </label>
 
+                        @if (Model.HasEmptySearchError)
+                        {
+                            <p id="OrganisationId-error" class="govuk-error-message">
+                                <span class="govuk-visually-hidden">Error:</span> @ErrorMessages.BillingInstructionsEmptySearch
+                            </p>
+                        }
+
                         <div class="search-input-group">
-                            <input class="govuk-input" id="OrganisationId" name="@nameof(BillingInstructionsIndexModel.OrganisationId)" type="search" value="@Model.OrganisationId"/>
-                            <button type="submit" class="govuk-button govuk-!-margin-bottom-0" data-module="govuk-button">
+                            <input class="govuk-input @(Model.HasEmptySearchError ? "govuk-input--error" : "")" id="OrganisationId" name="@nameof(BillingInstructionsIndexModel.OrganisationId)" type="search" value="@searchText" aria-describedby="@(Model.HasEmptySearchError ? "OrganisationId-error" : null)"/>
+                            <button type="submit" name="search" value="true" class="govuk-button govuk-!-margin-bottom-0" data-module="govuk-button">
                                 Search
                             </button>
-                            <a href="@clearSearchUrl" role="button" draggable="false" class="govuk-button govuk-button--inverse-blue govuk-!-margin-bottom-0 @(Model.OrganisationId.HasValue ? "" : "govuk-!-display-none")" data-module="govuk-button" id="clear-search-btn">
+                            <a href="@clearSearchUrl" role="button" draggable="false" class="govuk-button govuk-button--inverse-blue govuk-!-margin-bottom-0 @(searchText != null || Model.HasEmptySearchError ? "" : "govuk-!-display-none")" data-module="govuk-button" id="clear-search-btn">
                                 Clear search
                             </a>
                         </div>
@@ -159,7 +173,13 @@
 
     @if (!noSearchResults)
     {
-        <div class="billing-selection-bar">
+        <div class="billing-selection-bar @(Model.HasNoSelectionError ? "govuk-form-group--error billing-selection-bar--error" : "")">
+            @if (Model.HasNoSelectionError)
+            {
+                <p class="govuk-error-message">
+                    <span class="govuk-visually-hidden">Error:</span> @ErrorMessages.BillingInstructionsNoOrgsSelected
+                </p>
+            }
             <div class="billing-selection-bar__checkboxes">
                 @using (Html.BeginForm(ActionNames.SelectAll, null, FormMethod.Post))
                 {
@@ -229,7 +249,7 @@
     {
         <div class="govuk-grid-row govuk-!-margin-top-6" id="no-search-results">
             <div class="govuk-grid-column-two-thirds">
-                <p class="govuk-body govuk-!-font-weight-bold">No organisations found for ID @Model.OrganisationId</p>
+                <p class="govuk-body govuk-!-font-weight-bold govuk-!-text-break-word">No organisations found for ID @searchText</p>
                 <p class="govuk-body">
                     Check the organisation ID and search again. You can clear the search to view all organisations in this run.
                 </p>
@@ -256,27 +276,29 @@
         </form>
     </div>
 
-    @{
-        Model.StatusCounts.TryGetValue(BillingStatus.Pending, out var pendingCount);
-    }
-
-    @if (pendingCount == 0 && Model.TotalRecords > 0)
+    @if (Model.TablePaginationModel.Records.Any())
     {
         <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible govuk-!-margin-top-0">
-        <h2 class="govuk-heading-m">@BillingInstructionConstants.BillingNextStep</h2>
-        <p class="govuk-body-m">@BillingInstructionConstants.BillingNextStepText</p>
-        @using (Html.BeginForm(ActionNames.GenerateDraftBillingFile, ControllerNames.BillingInstructionsController, FormMethod.Post))
-        {
-            <button class="govuk-button" type="submit" data-module="govuk-button" id="generate-billing-instruction">
-                @BillingInstructionConstants.GenerateDraftBillingFile
-            </button>
-            <input type="hidden" name="runId" value="@Model.RunId" />
-        }
+        <div class="govuk-grid-row">
+            <div class="govuk-grid-column-two-thirds">
+                <h2 class="govuk-heading-l">Generate draft billing file</h2>
+                @if (Model.StatusCounts.GetValueOrDefault(BillingStatus.Pending) == 0 && Model.StatusCounts.GetValueOrDefault(BillingStatus.Accepted) > 0)
+                {
+                    <p class="govuk-body">All actionable instructions have a decision and at least one is accepted. Check the decisions against your agreed list before generating the draft billing file.</p>
+                    <a href="@checkBillingDecisionsUrl" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
+                        Check billing decisions
+                    </a>
+                }
+                else
+                {
+                    <p class="govuk-body">You can generate a draft billing file when all actionable instructions have a decision and at least one is accepted.</p>
+                }
+                <p class="govuk-body">
+                    <a href="@Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.RunId })" class="govuk-link govuk-link--no-visited-state">Back to calculation details</a>
+                </p>
+            </div>
+        </div>
     }
-
-    <div class="govuk-button-group">
-        <a href="@Url.Action("Index", "Dashboard")" class="govuk-link">Return to the dashboard</a>
-    </div>
 </div>
 
 <script type="text/javascript" nonce="@Context.Items["CspNonce"]">
