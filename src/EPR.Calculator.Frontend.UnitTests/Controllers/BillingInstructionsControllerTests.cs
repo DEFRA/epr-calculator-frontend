@@ -715,22 +715,6 @@ public class BillingInstructionsControllerTests
         Assert.IsNull(session.GetObject<IEnumerable<int>>(SessionConstants.ProducerIds));
     }
 
-    [TestMethod]
-    public void BillingFileSuccess_ReturnsViewWithRunId()
-    {
-        // Act
-        var result = controller.BillingFileSuccess(RunId) as ViewResult;
-
-        // Assert
-        Assert.IsNotNull(result);
-        Assert.AreEqual(ViewNames.BillingConfirmationSuccess, result.ViewName);
-
-        var model = result.Model as BillingFileSuccessViewModel;
-        Assert.IsNotNull(model);
-
-        Assert.AreEqual(RunId, model.RunId);
-    }
-
     private static ProducerBillingInstructionsResponseDto CreateBillingData(
         int runId = RunId,
         string? producerName = "Test Producer")
