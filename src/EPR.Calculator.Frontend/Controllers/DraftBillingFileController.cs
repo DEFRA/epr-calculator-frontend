@@ -60,7 +60,7 @@ public class DraftBillingFileController(
             var run = await eprCalculatorApiService.GetCalculatorRun(runId)
                       ?? throw new InvalidOperationException($"No run details found for run {runId}.");
 
-            if (CalculationRunStateHelper.GetState(run, decisions: null) is CalculationRunState.BillingFileFailed)
+            if (run.RunStatus is RunStatus.BillingFileGenerationFailed)
             {
                 var response = await eprCalculatorApiService.CallApi(HttpMethod.Put, $"v1/producerBillingInstructionsAccept/{runId}");
                 response.EnsureSuccessStatusCode();
@@ -99,7 +99,7 @@ public class DraftBillingFileController(
     {
         { RunClassification: not (RunClassification.Initial or RunClassification.Recalculation) } =>
             RedirectToError(),
-        { BillingFile.IsShared: true } or { BillingFile.IsLatest: true } or { BillingRunStatus: BillingRunStatus.Started } =>
+        { BillingFile.IsShared: true } or { BillingFile.IsLatest: true } or { RunStatus: RunStatus.BillingFileGenerating } =>
             RedirectToRoute(RouteNames.CalculationRunDetails, new { runId = run.RunId }),
         _ when decisions.Pending > 0 || decisions.Accepted == 0 =>
             RedirectToRoute(RouteNames.BillingInstructionsIndex, billingInstructionsRouteValues),

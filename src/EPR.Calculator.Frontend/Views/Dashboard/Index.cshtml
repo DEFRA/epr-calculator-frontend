@@ -97,7 +97,7 @@
                         {
                             RunClassification.Initial => ("Initial", "govuk-tag--purple"),
                             RunClassification.Recalculation => ("Recalculation", "govuk-tag--turquoise"),
-                            RunClassification.Test => ("Test", "govuk-tag--yellow"),
+                            RunClassification.Test => ("Test", "govuk-tag--grey"),
                             _ => ("Unclassified", null)
                         };
 
@@ -121,7 +121,7 @@
                             <td class="govuk-table__cell">
                                 @if (calculation.HasTag)
                                 {
-                                    <strong class="@calculation.TagStyle">@calculation.Run.ClassificationStatusLabel</strong>
+                                    <strong class="@calculation.Run.RunStatus.TagClass">@calculation.Run.RunStatus.Label</strong>
                                 }
                             </td>
                         </tr>

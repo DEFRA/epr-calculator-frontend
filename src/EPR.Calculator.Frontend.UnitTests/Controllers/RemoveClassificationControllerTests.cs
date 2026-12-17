@@ -228,12 +228,10 @@ public class RemoveClassificationControllerTests
         {
             RunId = RunId,
             RunClassification = RunClassification.None,
-            CalculationRunStatus = CalculationRunStatus.None,
             RelativeYear = new RelativeYear(2025),
             RunName = $"Run {RunId}",
             CreatedAt = DateTime.UtcNow,
-            CreatedBy = UserName,
-            BillingRunStatus = BillingRunStatus.None
+            CreatedBy = UserName
         };
     }
 

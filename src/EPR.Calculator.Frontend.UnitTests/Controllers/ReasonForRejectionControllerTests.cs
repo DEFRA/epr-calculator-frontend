@@ -167,11 +167,9 @@ public class ReasonForRejectionControllerTests
             RunId = RunId,
             RunName = RunName,
             RunClassification = RunClassification.None,
-            CalculationRunStatus = CalculationRunStatus.None,
             RelativeYear = new RelativeYear(RelativeYearValue),
             CreatedAt = DateTime.UtcNow,
-            CreatedBy = "Test User",
-            BillingRunStatus = BillingRunStatus.None
+            CreatedBy = "Test User"
         };
     }
 }
