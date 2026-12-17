@@ -30,13 +30,13 @@
     const string ClassifyFirst = "Classify this calculation first.";
     const string ClassifyAndGenerateFirst = "Classify the run and generate a draft billing file before sharing.";
 
-    (string Text, string? Url, string? Hint, bool IsHintBold) Tile(string text, string? url = null, string? hint = null, bool isHintBold = false) => (text, url, hint, isHintBold);
+    (string Text, string? Url, string? Hint, bool IsHintBold, bool IsTextBold) Tile(string text, string? url = null, string? hint = null, bool isHintBold = false, bool isTextBold = false) => (text, url, hint, isHintBold, isTextBold);
 
-    (string Text, string? Url, string? Hint, bool IsHintBold)[] tiles = state switch
+    (string Text, string? Url, string? Hint, bool IsHintBold, bool IsTextBold)[] tiles = state switch
     {
         RunDetailsPageState.CalculationRunning =>
         [
-            Tile("Classify this calculation", hint: "You can do this once the calculation has finished."),
+            Tile("Classify this calculation", hint: "You can do this once the calculation has finished.", isTextBold: true),
             Tile(AcceptOrRejectAndGenerate, hint: ClassifyFirst),
             Tile(ShareWithFss, hint: ClassifyAndGenerateFirst)
         ],
@@ -295,7 +295,7 @@
             <div class="govuk-grid-column-one-third govuk-!-margin-bottom-6">
                 <div class="epr-action-tile govuk-!-padding-6">
                     <p class="govuk-body govuk-!-font-weight-bold">@(i + 1)</p>
-                    <p class="govuk-body @(tile.Hint is null ? "govuk-!-margin-bottom-0" : "")">
+                    <p class="govuk-body @(tile.Hint is null ? "govuk-!-margin-bottom-0" : "") @(tile.IsTextBold ? "govuk-!-font-weight-bold" : "")">
                         @if (tile.Url is not null)
                         {
                             <a class="govuk-link govuk-link--no-visited-state" href="@tile.Url">@tile.Text</a>
