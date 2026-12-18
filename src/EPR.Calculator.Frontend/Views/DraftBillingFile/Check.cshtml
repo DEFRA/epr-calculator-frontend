@@ -7,7 +7,7 @@
     ViewData["Title"] = heading;
     var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, Model.Journey.GetBillingInstructionsRouteValues(Model.Run.RunId));
     var previousPageUrl = Model.Journey.FromCalculationDetails
-        ? Url.Action(ActionNames.Index, ControllerNames.CalculationRunOverview, new { runId = Model.Run.RunId })
+        ? Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = Model.Run.RunId })
         : billingInstructionsUrl;
 }
 

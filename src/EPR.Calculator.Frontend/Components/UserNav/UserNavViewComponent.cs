@@ -30,14 +30,18 @@ public class UserNavViewComponent : ViewComponent
     /// <param name="relativeYear">
     ///     Financial year to display with a link to change it, in place of the backlink.
     /// </param>
+    /// <param name="breadcrumbs">
+    ///     Breadcrumbs to display in place of the backlink. The last one is the current page and has no link.
+    /// </param>
     public IViewComponentResult Invoke(
         string? backLink = null,
         IEnumerable<string>? allowedBackLinks = null,
         bool showBackLink = true,
         string backLinkText = "Back",
-        RelativeYear? relativeYear = null)
+        RelativeYear? relativeYear = null,
+        IReadOnlyList<Breadcrumb>? breadcrumbs = null)
     {
-        var resolvedBackLink = showBackLink ? ResolveBackLinkUrl(backLink, allowedBackLinks) : null;
+        var resolvedBackLink = showBackLink && breadcrumbs is not { Count: > 0 } ? ResolveBackLinkUrl(backLink, allowedBackLinks) : null;
 
         var viewModel = new UserNavViewModel
         {
@@ -45,6 +49,7 @@ public class UserNavViewComponent : ViewComponent
             BackLinkUrl = resolvedBackLink,
             BackLinkText = backLinkText,
             RelativeYear = relativeYear,
+            Breadcrumbs = breadcrumbs ?? [],
         };
 
         return View("UserNavView", viewModel);

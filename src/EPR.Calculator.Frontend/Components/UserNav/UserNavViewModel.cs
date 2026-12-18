@@ -8,4 +8,7 @@ public class UserNavViewModel
     public string? BackLinkUrl { get; init; }
     public required string BackLinkText { get; init; }
     public RelativeYear? RelativeYear { get; init; }
+    public IReadOnlyList<Breadcrumb> Breadcrumbs { get; init; } = [];
 }
+
+public record Breadcrumb(string Text, string? Url = null);
