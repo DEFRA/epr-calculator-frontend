@@ -1,3 +1,4 @@
+@using EPR.Calculator.Frontend.Components.UserNav
 @using EPR.Calculator.Frontend.Enums
 @using EPR.Calculator.Frontend.Extensions
 @model CalculationRunDetailsViewModel
@@ -91,7 +92,7 @@
     }
 }
 
-<vc:user-nav breadcrumbs="@([new("Manage waste disposal fee calculations", dashboardUrl), new(run.RunName)])"/>
+<vc:user-nav breadcrumbs="@(new Breadcrumb[] { new("Manage waste disposal fee calculations", dashboardUrl), new(run.RunName) })"/>
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
