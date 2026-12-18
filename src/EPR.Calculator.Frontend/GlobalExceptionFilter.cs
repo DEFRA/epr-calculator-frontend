@@ -17,11 +17,14 @@ namespace EPR.Calculator.Frontend.Exceptions
 
         public async Task OnExceptionAsync(ExceptionContext context)
         {
-            if (context.Exception is MicrosoftIdentityWebChallengeUserException)
+            if (context.Exception is MicrosoftIdentityWebChallengeUserException challengeException)
             {
-                // Existing behavior: trigger login challenge
                 context.ExceptionHandled = true;
-                await context.HttpContext.ChallengeAsync(OpenIdConnectDefaults.AuthenticationScheme);
+                var properties = new OpenIdConnectChallengeProperties
+                {
+                    Scope = ["openid", "profile", "offline_access", .. challengeException.Scopes],
+                };
+                await context.HttpContext.ChallengeAsync(OpenIdConnectDefaults.AuthenticationScheme, properties);
                 return;
             }
 

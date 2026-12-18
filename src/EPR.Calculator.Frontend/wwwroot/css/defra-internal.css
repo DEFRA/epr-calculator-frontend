@@ -134,6 +134,11 @@
     color: var(--defra-internal-link);
 }
 
+.defra-internal-service-header .govuk-service-navigation__text {
+    font-family: "GDS Transport", arial, sans-serif;
+    color: var(--defra-internal-link);
+}
+
 .defra-internal-service-header .govuk-service-navigation__link:hover,
 .defra-internal-service-header .govuk-service-navigation__toggle:hover {
     color: var(--defra-internal-link-hover);
