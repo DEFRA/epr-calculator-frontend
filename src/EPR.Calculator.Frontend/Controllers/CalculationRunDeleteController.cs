@@ -66,7 +66,10 @@ public class CalculationRunDeleteController(
         return new CalculationRunDeleteViewModel
         {
             RunId = run.RunId,
-            RunName = run.RunName
+            RunName = run.RunName,
+            RelativeYear = run.RelativeYear,
+            RunClassification = run.RunClassification,
+            HasDraftBillingFile = run.BillingFile is not null
         };
     }
 }
