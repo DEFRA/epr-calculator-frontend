@@ -8,13 +8,11 @@
     var state = Model.State;
     var runId = run.RunId;
     var dashboardUrl = Url.Action(ActionNames.Index, ControllerNames.Dashboard);
-    var changeClassificationUrl = run.RunClassification is RunClassification.None
-        ? Url.Action(ActionNames.Index, ControllerNames.ClassifyingCalculationRun, new { runId })
-        : Url.Action(ActionNames.Index, ControllerNames.RemoveClassification, new { runId });
+    var changeClassificationUrl = Url.Action(ActionNames.Index, ControllerNames.ClassifyingCalculationRun, new { runId });
     var billingInstructionsUrl = Url.RouteUrl(RouteNames.BillingInstructionsIndex, new { runId });
     var deleteUrl = Url.Action(ActionNames.Index, ControllerNames.CalculationRunDelete, new { runId });
 
-    var canChangeClassification = state is not (RunDetailsPageState.CalculationRunning or RunDetailsPageState.CalculationFailed or RunDetailsPageState.BillingFileGenerating or RunDetailsPageState.Completed);
+    var canChangeClassification = run.RunStatus.CanChangeClassification;
 
     var classificationWarning = state switch
     {

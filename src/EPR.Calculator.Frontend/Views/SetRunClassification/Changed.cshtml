@@ -1,0 +1,33 @@
+@using EPR.Calculator.Frontend.Extensions
+@model ClassificationChangeViewModel
+
+@{
+    var run = Model.Run;
+    var heading = $"This calculation is now changed to {ClassificationChangeViewModel.Label(Model.To)}";
+    ViewData["Title"] = heading;
+}
+
+<vc:user-nav show-back-link="false"/>
+
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">@heading</h1>
+
+        <dl class="govuk-summary-list">
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Run name</dt>
+                <dd class="govuk-summary-list__value govuk-!-text-break-word">@run.RunName</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Calculation ID</dt>
+                <dd class="govuk-summary-list__value">@run.RunId</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Financial year</dt>
+                <dd class="govuk-summary-list__value">@run.RelativeYear.ToFinancialYear()</dd>
+            </div>
+        </dl>
+
+        <a href="@Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = run.RunId })" role="button" draggable="false" class="govuk-button" data-module="govuk-button">Return to the calculation details</a>
+    </div>
+</div>

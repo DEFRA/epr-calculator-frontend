@@ -19,7 +19,15 @@ public class SetRunClassificationController(
     [HttpGet]
     public async Task<IActionResult> Index(int runId)
     {
-        var viewModel = await CreateViewModel(runId);
+        var run = await eprCalculatorApiService.GetCalculatorRun(runId);
+
+        if (run == null)
+            return RedirectToError();
+
+        if (!run.RunStatus.CanChangeClassification)
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
+
+        var viewModel = await CreateViewModel(run);
 
         if (viewModel == null)
             return RedirectToError();
@@ -40,38 +48,85 @@ public class SetRunClassificationController(
             return await Index(model.RunId);
         }
 
+        return RedirectToAction(nameof(Confirm), new { runId = model.RunId, classification = model.ClassifyRunType });
+    }
+
+    [Route("{runId:int}/Confirm")]
+    [HttpGet]
+    public async Task<IActionResult> Confirm(int runId, RunClassification? classification)
+    {
+        var run = await eprCalculatorApiService.GetCalculatorRun(runId);
+
+        if (run == null)
+            return RedirectToError();
+
+        if (!run.RunStatus.CanChangeClassification)
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
+
+        var classifications = await GetAvailableClassifications(run);
+
+        if (classifications == null)
+            return RedirectToError();
+
+        if (classification is not { } to || !GetOptions(run, classifications).Contains(to))
+            return RedirectToAction(nameof(Index), new { runId });
+
+        return View(ViewNames.SetRunClassificationConfirm, new ClassificationChangeViewModel(run, to));
+    }
+
+    [Route("{runId:int}/Confirm")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmSubmit(int runId, RunClassification classification)
+    {
+        if (!await SetClassification(runId, classification))
+            return RedirectToError();
+
+        return RedirectToAction(nameof(Changed), new { runId });
+    }
+
+    [Route("{runId:int}/Changed")]
+    [HttpGet]
+    public async Task<IActionResult> Changed(int runId)
+    {
+        var run = await eprCalculatorApiService.GetCalculatorRun(runId);
+
+        if (run == null)
+            return RedirectToError();
+
+        return View(ViewNames.SetRunClassificationChanged, new ClassificationChangeViewModel(run, run.RunClassification));
+    }
+
+    private async Task<bool> SetClassification(int runId, RunClassification classification)
+    {
         var result = await eprCalculatorApiService.CallApi(
             HttpMethod.Put,
             "v2/calculatorRuns",
             body: new ClassificationDto
             {
-                RunId = model.RunId,
-                Classification = model.ClassifyRunType!.Value
+                RunId = runId,
+                Classification = classification
             });
 
         if (!result.IsSuccessStatusCode)
-        {
-            logger.LogError( "API did not return successful ({ResultStatusCode})", result.StatusCode);
-            return RedirectToError();
-        }
+            logger.LogError("API did not return successful ({ResultStatusCode})", result.StatusCode);
 
-        return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId = model.RunId });
+        return result.IsSuccessStatusCode;
     }
 
-    private async Task<SetRunClassificationViewModel?> CreateViewModel(int runId)
+    private Task<RelativeYearClassificationResponseDto?> GetAvailableClassifications(CalculatorRunDto run) =>
+        eprCalculatorApiService.Get<RelativeYearClassificationResponseDto>($"v1/calculatorRuns/{run.RunId}/classifications");
+
+    private static List<RunClassification> GetOptions(CalculatorRunDto run, RelativeYearClassificationResponseDto response)
     {
-        var run = await eprCalculatorApiService.GetCalculatorRun(runId);
+        IEnumerable<RunClassification> unclassified = run.RunClassification is RunClassification.None ? [] : [RunClassification.None];
 
-        if (run == null)
-            return null;
+        return [.. unclassified.Concat(response.Classifications.Where(c => c != run.RunClassification)).Distinct().Order()];
+    }
 
-        var response = await eprCalculatorApiService.Get<RelativeYearClassificationResponseDto>(
-            "v1/ClassificationByRelativeYear",
-            new Dictionary<string, string?>
-            {
-                ["RunId"] = run.RunId.ToString(),
-                ["RelativeYearValue"] = run.RelativeYear.ToString()
-            });
+    private async Task<SetRunClassificationViewModel?> CreateViewModel(CalculatorRunDto run)
+    {
+        var response = await GetAvailableClassifications(run);
 
         if (response == null)
             return null;
@@ -90,6 +145,7 @@ public class SetRunClassificationController(
             CreatedAt = run.CreatedAt,
             CreatedBy = run.CreatedBy,
             RelativeYearClassifications = response,
+            Options = GetOptions(run, response),
             ImportantViewModel = importantSection
         };
     }

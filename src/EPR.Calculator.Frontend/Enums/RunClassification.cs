@@ -1,5 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace EPR.Calculator.Frontend.Enums;
 
@@ -44,32 +43,4 @@ public enum RunClassification
     ///     Marks a completed run as having been deleted.
     /// </summary>
     Deleted
-}
-
-[ExcludeFromCodeCoverage]
-public static class RunClassificationHelper
-{
-    extension(RunClassification classification)
-    {
-        public string DisplayLabel => classification switch
-        {
-            RunClassification.None => "Unclassified",
-            RunClassification.Initial => "Initial run",
-            RunClassification.Recalculation => "Re-calculation run",
-            _ => $"{classification} run"
-        };
-
-        public string Description => classification switch
-        {
-            RunClassification.Test =>
-                "An unofficial run to view the calculation results without generating a billing file for invoicing.",
-            RunClassification.Initial =>
-                "The first official mandatory run of the financial year, used as the baseline for all future recalculations. " +
-                "This run generates an initial billing file for invoicing.",
-            RunClassification.Recalculation =>
-                "An official, optional run that can happen any time after the initial run. It can be run multiple times " +
-                "and generate a billing file. It can be used to process late or updated producer data.",
-            _ => classification.ToString()
-        };
-    }
 }
