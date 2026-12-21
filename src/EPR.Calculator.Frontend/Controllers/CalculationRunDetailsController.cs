@@ -19,17 +19,11 @@ public class CalculationRunDetailsController(IEprCalculatorApiService eprCalcula
 
         var decisions = HasBillingDecisions(run) ? await eprCalculatorApiService.GetBillingDecisions(runId) : null;
 
-        return CalculationRunStateHelper.GetState(run, decisions) is { } state
+        return RunDetailsPageStateHelper.GetState(run, decisions) is { } state
             ? View(new CalculationRunDetailsViewModel { Run = run, State = state })
             : RedirectToAction(ActionNames.Index, ControllerNames.Dashboard);
     }
 
     private static bool HasBillingDecisions(CalculatorRunDto run) =>
-        run is
-        {
-            CalculationRunStatus: CalculationRunStatus.Completed,
-            RunClassification: RunClassification.Initial or RunClassification.Recalculation,
-            BillingRunStatus: not (BillingRunStatus.Started or BillingRunStatus.Errored)
-        }
-        && run.BillingFile?.IsShared != true;
+        run.RunStatus is RunStatus.AcceptOrRejectBillingInstructions;
 }
