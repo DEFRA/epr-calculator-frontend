@@ -36,6 +36,11 @@
         public const string BillingFileSuccess = "BillingFileSuccess";
 
         /// <summary>
+        /// Sharing the billing file with the FSS failed.
+        /// </summary>
+        public const string NotShared = "NotShared";
+
+        /// <summary>
         /// Calculation run details.
         /// </summary>
         public const string CalculationRunDetails = "/CalculationRunDetails/{0}";
@@ -44,11 +49,6 @@
         /// Select All.
         /// </summary>
         public const string SelectAll = "SelectAll";
-
-        /// <summary>
-        /// Generate Draft Billing File.
-        /// </summary>
-        public const string GenerateDraftBillingFile = "GenerateDraftBillingFile";
 
         /// <summary>
         /// Download Result File.

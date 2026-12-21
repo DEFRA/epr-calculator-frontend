@@ -6,11 +6,6 @@
     public static class ViewNames
     {
         /// <summary>
-        /// Classify run confirmation controller index page view.
-        /// </summary>
-        public const string ClassifyRunConfirmationIndex = "~/Views/ClassifyRunConfirmation/Index.cshtml";
-
-        /// <summary>
         /// Calculation run index page view.
         /// </summary>
         public const string CalculationRunIndex = "~/Views/CalculationRun/Index.cshtml";
@@ -71,14 +66,8 @@
         public const string SetRunClassificationIndex = "~/Views/SetRunClassification/Index.cshtml";
 
         /// <summary>
-        /// Calculation Run Classification confirmation page view.
-        /// </summary>
-        public const string CalculationRunOverviewIndex = "~/Views/CalculationRunOverview/Index.cshtml";
-
-        /// <summary>
         /// Calculation run details page for a failed calculation.
         /// </summary>
-        public const string CalculationRunDetailsFailed = "~/Views/CalculationRunDetails/Failed.cshtml";
 
         /// <summary>
         /// accept reject confirmation controller index new page view.
@@ -99,6 +88,7 @@
         /// Send Billing File index.
         /// </summary>
         public const string SendBillingFileIndex = "~/Views/SendBillingFile/Index.cshtml";
+        public const string SendBillingFileNotShared = "~/Views/SendBillingFile/NotShared.cshtml";
 
         /// <summary>
         /// Remove classification page view.

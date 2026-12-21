@@ -1,6 +1,5 @@
 ﻿using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
-using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Models;
 
 namespace EPR.Calculator.Frontend.ViewModels;
@@ -40,7 +39,7 @@ public record CalculationRunViewModel
     }
 
     public string RunDetailLink =>
-        IsRunning || IsErrored || IsShared || IsAwaitingClassification || CalculationRunDetailsPage.GetControllerName(Run) is not null
+        IsRunning || IsErrored || IsShared || IsAwaitingClassification || Run.RunClassification is not (RunClassification.Unknown or RunClassification.None)
             ? string.Format(ActionNames.CalculationRunDetails, Run.RunId)
             : "";
 }
