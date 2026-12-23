@@ -121,7 +121,15 @@
         }
 
         @{
-            (string Title, string Text)? banner = state switch
+            var nowClassified = $"This calculation is now {ClassificationChangeViewModel.Label(run.RunClassification)}.";
+            (string Title, string Text)? banner = Model.ClassificationChanged is { } reset
+                ? ("The classification has been changed", reset switch
+                {
+                    BillingReset.DraftBillingFile => $"{nowClassified} Your billing decisions have been reset and the draft billing file has been deleted. The calculation and its results file have been kept.",
+                    BillingReset.BillingDecisions => $"{nowClassified} Your billing decisions have been reset. The calculation and its results file have been kept.",
+                    _ => nowClassified
+                })
+                : state switch
             {
                 RunDetailsPageState.BillingFileGenerating => ("Your draft billing file is still generating", "This can take up to 15 minutes. Refresh the page to check whether it is ready."),
                 RunDetailsPageState.GenerateBillingFileDraftOutOfDate => ("The draft billing file is out of date", "Billing instructions have changed since this draft was generated. Regenerate the draft billing file before downloading or sharing it."),

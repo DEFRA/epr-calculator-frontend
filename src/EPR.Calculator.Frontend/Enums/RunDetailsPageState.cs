@@ -1,4 +1,5 @@
 using EPR.Calculator.Frontend.Models;
+using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 
 namespace EPR.Calculator.Frontend.Enums;
@@ -42,6 +43,12 @@ public static class RunDetailsPageStateHelper
         RunStatus.AcceptOrRejectBillingInstructions when decisions is not null => GetAcceptOrRejectState(run, decisions),
         _ => null
     };
+
+    public static async Task<RunDetailsPageState?> GetState(this IEprCalculatorApiService apiService, CalculatorRunDto run)
+    {
+        var decisions = run.RunStatus is RunStatus.AcceptOrRejectBillingInstructions ? await apiService.GetBillingDecisions(run.RunId) : null;
+        return GetState(run, decisions);
+    }
 
     private static RunDetailsPageState GetAcceptOrRejectState(CalculatorRunDto run, BillingDecisionsViewModel decisions) => decisions switch
     {

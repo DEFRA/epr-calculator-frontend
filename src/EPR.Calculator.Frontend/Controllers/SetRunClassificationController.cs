@@ -1,5 +1,6 @@
 using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Extensions;
 using EPR.Calculator.Frontend.Helpers;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
@@ -71,7 +72,9 @@ public class SetRunClassificationController(
         if (classification is not { } to || !GetOptions(run, classifications).Contains(to))
             return RedirectToAction(nameof(Index), new { runId });
 
-        return View(ViewNames.SetRunClassificationConfirm, new ClassificationChangeViewModel(run, to));
+        var reset = ClassificationChangeViewModel.GetBillingReset(run, await eprCalculatorApiService.GetState(run));
+
+        return View(ViewNames.SetRunClassificationConfirm, new ClassificationChangeViewModel(run, to, reset));
     }
 
     [Route("{runId:int}/Confirm")]
@@ -79,8 +82,17 @@ public class SetRunClassificationController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmSubmit(int runId, RunClassification classification)
     {
+        var run = await eprCalculatorApiService.GetCalculatorRun(runId);
+
+        if (run == null)
+            return RedirectToError();
+
+        var reset = ClassificationChangeViewModel.GetBillingReset(run, await eprCalculatorApiService.GetState(run));
+
         if (!await SetClassification(runId, classification))
             return RedirectToError();
+
+        HttpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(runId, reset));
 
         return RedirectToAction(nameof(Changed), new { runId });
     }
@@ -94,7 +106,10 @@ public class SetRunClassificationController(
         if (run == null)
             return RedirectToError();
 
-        return View(ViewNames.SetRunClassificationChanged, new ClassificationChangeViewModel(run, run.RunClassification));
+        var changed = HttpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged);
+        var reset = changed?.RunId == runId ? changed.Reset : BillingReset.None;
+
+        return View(ViewNames.SetRunClassificationChanged, new ClassificationChangeViewModel(run, run.RunClassification, reset));
     }
 
     private async Task<bool> SetClassification(int runId, RunClassification classification)

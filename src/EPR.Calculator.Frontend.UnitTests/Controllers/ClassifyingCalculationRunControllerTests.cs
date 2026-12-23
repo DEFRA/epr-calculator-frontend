@@ -3,6 +3,7 @@ using System.Security.Claims;
 using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Controllers;
 using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Extensions;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
@@ -271,6 +272,22 @@ public class ClassifyingCalculationRunControllerTests
     }
 
     [TestMethod]
+    public async Task Confirm_ShowsWhatTheChangeResets()
+    {
+        // Arrange
+        apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun(RunId, RunClassification.Initial, RunStatus.AcceptOrRejectBillingInstructions));
+        apiService.Setup(service => service.GetBillingDecisions(RunId)).ReturnsAsync(new BillingDecisionsViewModel { Accepted = 2, Rejected = 0, NoAction = 0, Pending = 1 });
+        SetupClassificationApiSequence(BuildClassificationResponse([RunClassification.Test]));
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.Confirm(RunId, RunClassification.Test) as ViewResult;
+
+        // Assert
+        Assert.AreEqual(BillingReset.BillingDecisions, (result?.Model as ClassificationChangeViewModel)?.Reset);
+    }
+
+    [TestMethod]
     [DataRow(null)]
     [DataRow(RunClassification.Initial)]
     [DataRow(RunClassification.Recalculation)]
@@ -313,6 +330,7 @@ public class ClassifyingCalculationRunControllerTests
             .Setup(service => service.CallApi(HttpMethod.Put, "v2/calculatorRuns", It.IsAny<IDictionary<string, string?>?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()))
             .Callback<HttpMethod, string, IDictionary<string, string?>?, object?, CancellationToken>((_, _, _, body, _) => capturedBody = body as ClassificationDto)
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Created));
+        apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun(RunId, RunClassification.Initial, RunStatus.ShareBillingFile));
         var controller = BuildController();
 
         // Act
@@ -324,6 +342,21 @@ public class ClassifyingCalculationRunControllerTests
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
         Assert.AreEqual(RunId, capturedBody?.RunId);
         Assert.AreEqual(RunClassification.Test, capturedBody?.Classification);
+        Assert.AreEqual(new ClassificationChanged(RunId, BillingReset.DraftBillingFile), httpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged));
+    }
+
+    [TestMethod]
+    public async Task ConfirmSubmit_WhenRunIsMissing_RedirectsToStandardError_WithoutChangingIt()
+    {
+        // Arrange
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.ConfirmSubmit(RunId, RunClassification.Test) as RedirectToActionResult;
+
+        // Assert
+        Assert.AreEqual("StandardError", result?.ControllerName);
+        VerifyClassificationNeverSet();
     }
 
     [TestMethod]
@@ -333,6 +366,7 @@ public class ClassifyingCalculationRunControllerTests
         apiService
             .Setup(service => service.CallApi(HttpMethod.Put, "v2/calculatorRuns", It.IsAny<IDictionary<string, string?>?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.UnprocessableEntity));
+        apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun(RunId, RunClassification.Initial, RunStatus.ShareBillingFile));
         var controller = BuildController();
 
         // Act
@@ -341,14 +375,18 @@ public class ClassifyingCalculationRunControllerTests
         // Assert
         Assert.IsNotNull(result);
         Assert.AreEqual("StandardError", result.ControllerName);
+        Assert.IsNull(httpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged));
     }
 
     [TestMethod]
-    public async Task Changed_ShowsTheChange()
+    [DataRow(RunId, BillingReset.DraftBillingFile)]
+    [DataRow(RunId + 1, BillingReset.None)]
+    public async Task Changed_ShowsTheChange_AndWhatItResetForThisRun(int changedRunId, BillingReset expectedReset)
     {
         // Arrange
         var run = BuildRun(RunId);
         apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(run);
+        httpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(changedRunId, BillingReset.DraftBillingFile));
         var controller = BuildController();
 
         // Act
@@ -361,6 +399,7 @@ public class ClassifyingCalculationRunControllerTests
         Assert.IsNotNull(model);
         Assert.AreSame(run, model.Run);
         Assert.AreEqual(RunClassification.None, model.To);
+        Assert.AreEqual(expectedReset, model.Reset);
     }
 
     [TestMethod]

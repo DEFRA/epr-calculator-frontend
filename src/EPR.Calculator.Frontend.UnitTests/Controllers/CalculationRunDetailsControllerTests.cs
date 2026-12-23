@@ -2,9 +2,11 @@
 using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Controllers;
 using EPR.Calculator.Frontend.Enums;
+using EPR.Calculator.Frontend.Extensions;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 
@@ -17,12 +19,17 @@ public class CalculationRunDetailsControllerTests
 
     private Mock<IEprCalculatorApiService> apiService = null!;
     private CalculationRunDetailsController controller = null!;
+    private DefaultHttpContext httpContext = null!;
 
     [TestInitialize]
     public void TestInitialize()
     {
         apiService = new Mock<IEprCalculatorApiService>();
-        controller = new CalculationRunDetailsController(apiService.Object);
+        httpContext = new DefaultHttpContext { Session = BuildSession() };
+        controller = new CalculationRunDetailsController(apiService.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext }
+        };
     }
 
     [TestMethod]
@@ -85,9 +92,55 @@ public class CalculationRunDetailsControllerTests
         Assert.AreEqual("StandardError", result.ControllerName);
     }
 
+    [TestMethod]
+    public async Task Index_ShowsTheClassificationChangedBanner_Once()
+    {
+        SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.AwaitingClassification });
+        httpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(RunId, BillingReset.BillingDecisions));
+
+        var first = (await controller.Index(RunId) as ViewResult)?.Model as CalculationRunDetailsViewModel;
+        var second = (await controller.Index(RunId) as ViewResult)?.Model as CalculationRunDetailsViewModel;
+
+        Assert.AreEqual(BillingReset.BillingDecisions, first?.ClassificationChanged);
+        Assert.IsNotNull(second);
+        Assert.IsNull(second.ClassificationChanged);
+    }
+
+    [TestMethod]
+    public async Task Index_DoesNotShowAnotherRunsClassificationChangedBanner()
+    {
+        SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.AwaitingClassification });
+        var otherRun = new ClassificationChanged(RunId + 1, BillingReset.None);
+        httpContext.Session.SetObject(SessionConstants.ClassificationChanged, otherRun);
+
+        var model = (await controller.Index(RunId) as ViewResult)?.Model as CalculationRunDetailsViewModel;
+
+        Assert.IsNotNull(model);
+        Assert.IsNull(model.ClassificationChanged);
+        Assert.AreEqual(otherRun, httpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged));
+    }
+
     private void SetupRun(CalculatorRunDto? run) =>
         apiService.Setup(s => s.GetCalculatorRun(RunId)).ReturnsAsync(run);
 
     private void SetupDecisions(ProducerBillingInstructionsResponseDto decisions) =>
         apiService.Setup(s => s.GetBillingDecisions(RunId)).ReturnsAsync(BillingDecisionsViewModel.From(decisions));
+
+    private static ISession BuildSession()
+    {
+        var storage = new Dictionary<string, byte[]>();
+        var session = new Mock<ISession>();
+        session.SetupGet(x => x.Keys).Returns(() => storage.Keys);
+        session.Setup(x => x.Remove(It.IsAny<string>())).Callback<string>(key => storage.Remove(key));
+        session.Setup(x => x.Set(It.IsAny<string>(), It.IsAny<byte[]>()))
+            .Callback<string, byte[]>((key, value) => storage[key] = value);
+        session.Setup(x => x.TryGetValue(It.IsAny<string>(), out It.Ref<byte[]?>.IsAny))
+            .Returns((string key, out byte[]? value) =>
+            {
+                var found = storage.TryGetValue(key, out var data);
+                value = data;
+                return found;
+            });
+        return session.Object;
+    }
 }
