@@ -1,17 +1,33 @@
 ﻿@model CalculationRunDeleteViewModel
 @{
-    ViewData["Title"] = "Confirmation Success";
+    ViewData["Title"] = "Calculation deleted";
 }
+
 <vc:user-nav show-back-link="false"/>
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-        <div class="govuk-panel govuk-panel--confirmation">
-            <h1 class="govuk-panel__title">
-                You have deleted calculation run @Model.RunName
-            </h1>
-        </div>
-        <br/>
-        <a href="@Url.Action(ActionNames.Index, ControllerNames.Dashboard)" class="govuk-link">@ActionLinkLabels.ReturnToDashBoard</a>
+        <h1 class="govuk-heading-l">Calculation deleted</h1>
+
+        <dl class="govuk-summary-list">
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Run name</dt>
+                <dd class="govuk-summary-list__value govuk-!-text-break-word">@Model.RunName</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Calculation ID</dt>
+                <dd class="govuk-summary-list__value">@Model.RunId</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Financial year</dt>
+                <dd class="govuk-summary-list__value">@Model.RelativeYear.ToFinancialYear()</dd>
+            </div>
+        </dl>
+
+        <p class="govuk-body">The calculation has been removed from the dashboard.</p>
+
+        <a href="@Url.Action(ActionNames.Index, ControllerNames.Dashboard)" role="button" draggable="false" class="govuk-button" data-module="govuk-button">
+            Return to the dashboard
+        </a>
     </div>
 </div>

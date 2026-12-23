@@ -1,6 +1,7 @@
 using AutoFixture;
 using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Controllers;
+using EPR.Calculator.Frontend.Enums;
 using EPR.Calculator.Frontend.Models;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
@@ -54,6 +55,46 @@ public class CalculationRunDeleteControllerTests
     }
 
     [TestMethod]
+    public async Task Index_SummarisesTheRunBeingDeleted()
+    {
+        // Arrange
+        var run = fixture.Build<CalculatorRunDto>()
+            .With(dto => dto.RunClassification, RunClassification.Initial)
+            .Create();
+        apiService.Setup(service => service.GetCalculatorRun(run.RunId)).ReturnsAsync(run);
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.Index(run.RunId) as ViewResult;
+
+        // Assert
+        var model = result?.Model as CalculationRunDeleteViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(run.RelativeYear, model.RelativeYear);
+        Assert.AreEqual(run.RunClassification, model.RunClassification);
+        Assert.IsTrue(model.HasDraftBillingFile);
+    }
+
+    [TestMethod]
+    public async Task Index_HasNoDraftBillingFileWhenTheRunHasNoBillingFile()
+    {
+        // Arrange
+        var run = fixture.Build<CalculatorRunDto>()
+            .Without(dto => dto.BillingFile)
+            .Create();
+        apiService.Setup(service => service.GetCalculatorRun(run.RunId)).ReturnsAsync(run);
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.Index(run.RunId) as ViewResult;
+
+        // Assert
+        var model = result?.Model as CalculationRunDeleteViewModel;
+        Assert.IsNotNull(model);
+        Assert.IsFalse(model.HasDraftBillingFile);
+    }
+
+    [TestMethod]
     public async Task DeleteConfirmationSuccess_ReturnsSuccessViewWhenApiReturnsCreated()
     {
         // Arrange
@@ -76,6 +117,23 @@ public class CalculationRunDeleteControllerTests
         Assert.AreEqual(runId, model.RunId);
         Assert.AreEqual(runName, model.RunName);
         apiService.Verify(service => service.DeleteCalculatorRun(runId), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task DeleteConfirmationSuccess_ShowsTheFinancialYearOfTheDeletedRun()
+    {
+        // Arrange
+        var run = fixture.Create<CalculatorRunDto>();
+        apiService.Setup(service => service.GetCalculatorRun(run.RunId)).ReturnsAsync(run);
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.DeleteConfirmationSuccess(BuildRun(run.RunId)) as ViewResult;
+
+        // Assert
+        var model = result?.Model as CalculationRunDeleteViewModel;
+        Assert.IsNotNull(model);
+        Assert.AreEqual(run.RelativeYear, model.RelativeYear);
     }
 
     [TestMethod]
