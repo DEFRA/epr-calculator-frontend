@@ -7,4 +7,5 @@ public record CalculationRunDetailsViewModel
 {
     public required CalculatorRunDto Run { get; init; }
     public required RunDetailsPageState State { get; init; }
+    public BillingReset? ClassificationChanged { get; init; }
 }

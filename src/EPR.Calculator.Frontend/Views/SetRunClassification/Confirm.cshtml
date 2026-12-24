@@ -1,0 +1,65 @@
+@using EPR.Calculator.Frontend.Controllers
+@using EPR.Calculator.Frontend.Enums
+@using EPR.Calculator.Frontend.Extensions
+@model ClassificationChangeViewModel
+
+@{
+    var run = Model.Run;
+    var to = ClassificationChangeViewModel.Label(Model.To);
+    var heading = $"Are you sure you want to change to {to}?";
+    ViewData["Title"] = heading;
+    var detailsUrl = Url.RouteUrl(RouteNames.CalculationRunDetails, new { runId = run.RunId });
+}
+
+<vc:user-nav back-link="@detailsUrl"/>
+
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+        <h1 class="govuk-heading-l">@heading</h1>
+
+        <dl class="govuk-summary-list">
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Run name</dt>
+                <dd class="govuk-summary-list__value govuk-!-text-break-word">@run.RunName</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Calculation ID</dt>
+                <dd class="govuk-summary-list__value">@run.RunId</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Financial year</dt>
+                <dd class="govuk-summary-list__value">@run.RelativeYear.ToFinancialYear()</dd>
+            </div>
+            <div class="govuk-summary-list__row">
+                <dt class="govuk-summary-list__key">Current classification</dt>
+                <dd class="govuk-summary-list__value">@ClassificationChangeViewModel.Label(run.RunClassification)</dd>
+            </div>
+        </dl>
+
+        <p class="govuk-body">The calculation will be kept. Its classification will change to @to.</p>
+
+        @if (Model.Reset is not BillingReset.None)
+        {
+            <div class="govuk-warning-text">
+                <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+                <strong class="govuk-warning-text__text">
+                    <span class="govuk-visually-hidden">Warning</span>
+                    @(Model.Reset is BillingReset.DraftBillingFile
+                        ? "Your billing decisions will be reset and the draft billing file will be deleted. You will no longer be able to download or share the draft billing file."
+                        : "Your billing decisions will be reset. The calculation and its results file will be kept.")
+                </strong>
+            </div>
+        }
+
+        @using (Html.BeginForm(nameof(SetRunClassificationController.ConfirmSubmit), ControllerNames.ClassifyingCalculationRun, new { runId = run.RunId }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="classification" value="@Model.To"/>
+            <input type="hidden" name="reset" value="@Model.Reset"/>
+            <div class="govuk-button-group">
+                <button type="submit" class="govuk-button" data-module="govuk-button" data-prevent-double-click="true">Confirm change</button>
+                <a class="govuk-link govuk-link--no-visited-state" href="@detailsUrl">Cancel</a>
+            </div>
+        }
+    </div>
+</div>

@@ -25,5 +25,7 @@
         public const string RejectionReason = "RejectionReason";
 
         public const string NoSelectionError = "NoSelectionError";
+
+        public const string ClassificationChanged = "ClassificationChanged";
     }
 }

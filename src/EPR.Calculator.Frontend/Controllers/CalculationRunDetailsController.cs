@@ -1,6 +1,6 @@
 using EPR.Calculator.Frontend.Constants;
 using EPR.Calculator.Frontend.Enums;
-using EPR.Calculator.Frontend.Models;
+using EPR.Calculator.Frontend.Extensions;
 using EPR.Calculator.Frontend.Services;
 using EPR.Calculator.Frontend.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -17,13 +17,12 @@ public class CalculationRunDetailsController(IEprCalculatorApiService eprCalcula
         if (run == null)
             return RedirectToError();
 
-        var decisions = HasBillingDecisions(run) ? await eprCalculatorApiService.GetBillingDecisions(runId) : null;
+        var changed = HttpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged);
+        if (changed?.RunId == runId)
+            HttpContext.Session.Remove(SessionConstants.ClassificationChanged);
 
-        return RunDetailsPageStateHelper.GetState(run, decisions) is { } state
-            ? View(new CalculationRunDetailsViewModel { Run = run, State = state })
+        return await eprCalculatorApiService.GetState(run) is { } state
+            ? View(new CalculationRunDetailsViewModel { Run = run, State = state, ClassificationChanged = changed?.ResetFor(run) })
             : RedirectToAction(ActionNames.Index, ControllerNames.Dashboard);
     }
-
-    private static bool HasBillingDecisions(CalculatorRunDto run) =>
-        run.RunStatus is RunStatus.AcceptOrRejectBillingInstructions;
 }

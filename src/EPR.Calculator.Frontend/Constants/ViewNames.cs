@@ -64,6 +64,8 @@
         /// classifying calculation run controller scenario1 index page view.
         /// </summary>
         public const string SetRunClassificationIndex = "~/Views/SetRunClassification/Index.cshtml";
+        public const string SetRunClassificationConfirm = "~/Views/SetRunClassification/Confirm.cshtml";
+        public const string SetRunClassificationChanged = "~/Views/SetRunClassification/Changed.cshtml";
 
         /// <summary>
         /// Calculation run details page for a failed calculation.
@@ -89,10 +91,5 @@
         /// </summary>
         public const string SendBillingFileIndex = "~/Views/SendBillingFile/Index.cshtml";
         public const string SendBillingFileNotShared = "~/Views/SendBillingFile/NotShared.cshtml";
-
-        /// <summary>
-        /// Remove classification page view.
-        /// </summary>
-        public const string RemoveClassification = "~/Views/RemoveClassification/Index.cshtml";
     }
 }

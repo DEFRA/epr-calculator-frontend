@@ -68,7 +68,7 @@
         /// <summary>
         /// Error message for classify run type option not selected.
         /// </summary>
-        public const string ClassifyRunTypeNotSelected = "Select a classification before confirming.";
+        public const string ClassifyRunTypeNotSelected = "Select a classification";
 
         /// <summary>
         /// Error message for financial year option not selected.

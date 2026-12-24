@@ -13,6 +13,7 @@ public record SetRunClassificationViewModel : SetRunClassificationFormModel
     public required DateTime CreatedAt { get; init; }
     public required string CreatedBy { get; init; }
     public required RelativeYearClassificationResponseDto RelativeYearClassifications { get; init; }
+    public required IReadOnlyList<RunClassification> Options { get; init; }
     public required ImportantSectionViewModel ImportantViewModel { get; init; }
 }
 

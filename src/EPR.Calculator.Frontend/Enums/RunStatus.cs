@@ -38,6 +38,9 @@ public static class RunStatusExtensions
             _ => ""
         };
 
+        public bool CanChangeClassification =>
+            status is not (RunStatus.CalculationRunning or RunStatus.CalculationFailed or RunStatus.BillingFileGenerating or RunStatus.Completed);
+
         public string TagClass => status switch
         {
             RunStatus.CalculationRunning or RunStatus.BillingFileGenerating => "govuk-tag govuk-tag--blue",
