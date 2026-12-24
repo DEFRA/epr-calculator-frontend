@@ -25,4 +25,8 @@ public record ClassificationChangeViewModel(CalculatorRunDto Run, RunClassificat
         classification is RunClassification.None ? "Unclassified" : classification.ToString();
 }
 
-public record ClassificationChanged(int RunId, BillingReset Reset);
+public record ClassificationChanged(int RunId, RunClassification To, BillingReset Reset)
+{
+    public BillingReset? ResetFor(CalculatorRunDto run) =>
+        run.RunId == RunId && run.RunClassification == To ? Reset : null;
+}

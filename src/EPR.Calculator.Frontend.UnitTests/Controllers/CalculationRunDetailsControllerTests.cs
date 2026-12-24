@@ -95,8 +95,8 @@ public class CalculationRunDetailsControllerTests
     [TestMethod]
     public async Task Index_ShowsTheClassificationChangedBanner_Once()
     {
-        SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.AwaitingClassification });
-        httpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(RunId, BillingReset.BillingDecisions));
+        SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.AwaitingClassification, RunClassification = RunClassification.None });
+        httpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(RunId, RunClassification.None, BillingReset.BillingDecisions));
 
         var first = (await controller.Index(RunId) as ViewResult)?.Model as CalculationRunDetailsViewModel;
         var second = (await controller.Index(RunId) as ViewResult)?.Model as CalculationRunDetailsViewModel;
@@ -110,7 +110,7 @@ public class CalculationRunDetailsControllerTests
     public async Task Index_DoesNotShowAnotherRunsClassificationChangedBanner()
     {
         SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.AwaitingClassification });
-        var otherRun = new ClassificationChanged(RunId + 1, BillingReset.None);
+        var otherRun = new ClassificationChanged(RunId + 1, RunClassification.None, BillingReset.None);
         httpContext.Session.SetObject(SessionConstants.ClassificationChanged, otherRun);
 
         var model = (await controller.Index(RunId) as ViewResult)?.Model as CalculationRunDetailsViewModel;
@@ -118,6 +118,19 @@ public class CalculationRunDetailsControllerTests
         Assert.IsNotNull(model);
         Assert.IsNull(model.ClassificationChanged);
         Assert.AreEqual(otherRun, httpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged));
+    }
+
+    [TestMethod]
+    public async Task Index_DoesNotShowTheClassificationChangedBanner_WhenTheRunHasSinceBeenReclassified()
+    {
+        SetupRun(new CalculatorRunDto { RunId = RunId, RunStatus = RunStatus.TestRunCompleted, RunClassification = RunClassification.Test });
+        httpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(RunId, RunClassification.None, BillingReset.BillingDecisions));
+
+        var model = (await controller.Index(RunId) as ViewResult)?.Model as CalculationRunDetailsViewModel;
+
+        Assert.IsNotNull(model);
+        Assert.IsNull(model.ClassificationChanged);
+        Assert.IsNull(httpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged));
     }
 
     private void SetupRun(CalculatorRunDto? run) =>

@@ -22,7 +22,7 @@ public class CalculationRunDetailsController(IEprCalculatorApiService eprCalcula
             HttpContext.Session.Remove(SessionConstants.ClassificationChanged);
 
         return await eprCalculatorApiService.GetState(run) is { } state
-            ? View(new CalculationRunDetailsViewModel { Run = run, State = state, ClassificationChanged = changed?.RunId == runId ? changed.Reset : null })
+            ? View(new CalculationRunDetailsViewModel { Run = run, State = state, ClassificationChanged = changed?.ResetFor(run) })
             : RedirectToAction(ActionNames.Index, ControllerNames.Dashboard);
     }
 }

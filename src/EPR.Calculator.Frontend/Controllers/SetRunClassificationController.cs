@@ -61,38 +61,36 @@ public class SetRunClassificationController(
         if (run == null)
             return RedirectToError();
 
-        if (!run.RunStatus.CanChangeClassification)
-            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId });
-
-        var classifications = await GetAvailableClassifications(run);
-
-        if (classifications == null)
-            return RedirectToError();
-
-        if (classification is not { } to || !GetOptions(run, classifications).Contains(to))
-            return RedirectToAction(nameof(Index), new { runId });
+        if (await CheckChange(run, classification) is { } redirect)
+            return redirect;
 
         var reset = ClassificationChangeViewModel.GetBillingReset(run, await eprCalculatorApiService.GetState(run));
 
-        return View(ViewNames.SetRunClassificationConfirm, new ClassificationChangeViewModel(run, to, reset));
+        return View(ViewNames.SetRunClassificationConfirm, new ClassificationChangeViewModel(run, classification!.Value, reset));
     }
 
     [Route("{runId:int}/Confirm")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ConfirmSubmit(int runId, RunClassification classification)
+    public async Task<IActionResult> ConfirmSubmit(int runId, RunClassification? classification, BillingReset reset)
     {
         var run = await eprCalculatorApiService.GetCalculatorRun(runId);
 
         if (run == null)
             return RedirectToError();
 
-        var reset = ClassificationChangeViewModel.GetBillingReset(run, await eprCalculatorApiService.GetState(run));
+        if (await CheckChange(run, classification) is { } redirect)
+            return redirect;
 
-        if (!await SetClassification(runId, classification))
+        var currentReset = ClassificationChangeViewModel.GetBillingReset(run, await eprCalculatorApiService.GetState(run));
+
+        if (currentReset != reset)
+            return RedirectToAction(nameof(Confirm), new { runId, classification });
+
+        if (!await SetClassification(runId, classification!.Value))
             return RedirectToError();
 
-        HttpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(runId, reset));
+        HttpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(runId, classification.Value, reset));
 
         return RedirectToAction(nameof(Changed), new { runId });
     }
@@ -107,9 +105,24 @@ public class SetRunClassificationController(
             return RedirectToError();
 
         var changed = HttpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged);
-        var reset = changed?.RunId == runId ? changed.Reset : BillingReset.None;
 
-        return View(ViewNames.SetRunClassificationChanged, new ClassificationChangeViewModel(run, run.RunClassification, reset));
+        return View(ViewNames.SetRunClassificationChanged, new ClassificationChangeViewModel(run, run.RunClassification, changed?.ResetFor(run) ?? BillingReset.None));
+    }
+
+    private async Task<IActionResult?> CheckChange(CalculatorRunDto run, RunClassification? classification)
+    {
+        if (!run.RunStatus.CanChangeClassification)
+            return RedirectToRoute(RouteNames.CalculationRunDetails, new { runId = run.RunId });
+
+        var classifications = await GetAvailableClassifications(run);
+
+        if (classifications == null)
+            return RedirectToError();
+
+        if (classification is not { } to || !GetOptions(run, classifications).Contains(to))
+            return RedirectToAction(nameof(Index), new { runId = run.RunId });
+
+        return null;
     }
 
     private async Task<bool> SetClassification(int runId, RunClassification classification)

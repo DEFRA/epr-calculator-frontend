@@ -331,10 +331,11 @@ public class ClassifyingCalculationRunControllerTests
             .Callback<HttpMethod, string, IDictionary<string, string?>?, object?, CancellationToken>((_, _, _, body, _) => capturedBody = body as ClassificationDto)
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Created));
         apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun(RunId, RunClassification.Initial, RunStatus.ShareBillingFile));
+        SetupClassificationApiSequence(BuildClassificationResponse([RunClassification.Initial, RunClassification.Test]));
         var controller = BuildController();
 
         // Act
-        var result = await controller.ConfirmSubmit(RunId, RunClassification.Test) as RedirectToActionResult;
+        var result = await controller.ConfirmSubmit(RunId, RunClassification.Test, BillingReset.DraftBillingFile) as RedirectToActionResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -342,7 +343,70 @@ public class ClassifyingCalculationRunControllerTests
         Assert.AreEqual(RunId, result.RouteValues!["runId"]);
         Assert.AreEqual(RunId, capturedBody?.RunId);
         Assert.AreEqual(RunClassification.Test, capturedBody?.Classification);
-        Assert.AreEqual(new ClassificationChanged(RunId, BillingReset.DraftBillingFile), httpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged));
+        Assert.AreEqual(new ClassificationChanged(RunId, RunClassification.Test, BillingReset.DraftBillingFile), httpContext.Session.GetObject<ClassificationChanged>(SessionConstants.ClassificationChanged));
+    }
+
+    [TestMethod]
+    [DataRow(BillingReset.None)]
+    [DataRow(BillingReset.BillingDecisions)]
+    public async Task ConfirmSubmit_WhenWhatTheChangeResetsHasChanged_ShowsTheConfirmPageAgain_WithoutChangingIt(BillingReset shown)
+    {
+        // Arrange
+        apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun(RunId, RunClassification.Initial, RunStatus.ShareBillingFile));
+        SetupClassificationApiSequence(BuildClassificationResponse([RunClassification.Initial, RunClassification.Test]));
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.ConfirmSubmit(RunId, RunClassification.Test, shown) as RedirectToActionResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(nameof(SetRunClassificationController.Confirm), result.ActionName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        Assert.AreEqual(RunClassification.Test, result.RouteValues!["classification"]);
+        VerifyClassificationNeverSet();
+    }
+
+    [TestMethod]
+    [DataRow(RunStatus.CalculationRunning)]
+    [DataRow(RunStatus.CalculationFailed)]
+    [DataRow(RunStatus.BillingFileGenerating)]
+    [DataRow(RunStatus.Completed)]
+    public async Task ConfirmSubmit_WhenClassificationCannotBeChanged_RedirectsToDetailsPage_WithoutChangingIt(RunStatus runStatus)
+    {
+        // Arrange
+        apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun(RunId, RunClassification.Initial, runStatus));
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.ConfirmSubmit(RunId, RunClassification.None, BillingReset.None) as RedirectToRouteResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(RouteNames.CalculationRunDetails, result.RouteName);
+        VerifyClassificationNeverSet();
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow(RunClassification.Initial)]
+    [DataRow(RunClassification.Recalculation)]
+    [DataRow(RunClassification.Deleted)]
+    public async Task ConfirmSubmit_WhenTheChoiceIsMissingOrNotAvailable_RedirectsToTheChangePage_WithoutChangingIt(RunClassification? classification)
+    {
+        // Arrange
+        apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun(RunId, RunClassification.Initial));
+        SetupClassificationApiSequence(BuildClassificationResponse([RunClassification.Initial, RunClassification.Test]));
+        var controller = BuildController();
+
+        // Act
+        var result = await controller.ConfirmSubmit(RunId, classification, BillingReset.None) as RedirectToActionResult;
+
+        // Assert
+        Assert.IsNotNull(result);
+        Assert.AreEqual(nameof(SetRunClassificationController.Index), result.ActionName);
+        Assert.AreEqual(RunId, result.RouteValues!["runId"]);
+        VerifyClassificationNeverSet();
     }
 
     [TestMethod]
@@ -352,7 +416,7 @@ public class ClassifyingCalculationRunControllerTests
         var controller = BuildController();
 
         // Act
-        var result = await controller.ConfirmSubmit(RunId, RunClassification.Test) as RedirectToActionResult;
+        var result = await controller.ConfirmSubmit(RunId, RunClassification.Test, BillingReset.None) as RedirectToActionResult;
 
         // Assert
         Assert.AreEqual("StandardError", result?.ControllerName);
@@ -367,10 +431,11 @@ public class ClassifyingCalculationRunControllerTests
             .Setup(service => service.CallApi(HttpMethod.Put, "v2/calculatorRuns", It.IsAny<IDictionary<string, string?>?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.UnprocessableEntity));
         apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(BuildRun(RunId, RunClassification.Initial, RunStatus.ShareBillingFile));
+        SetupClassificationApiSequence(BuildClassificationResponse([RunClassification.Initial, RunClassification.Test]));
         var controller = BuildController();
 
         // Act
-        var result = await controller.ConfirmSubmit(RunId, RunClassification.None) as RedirectToActionResult;
+        var result = await controller.ConfirmSubmit(RunId, RunClassification.None, BillingReset.DraftBillingFile) as RedirectToActionResult;
 
         // Assert
         Assert.IsNotNull(result);
@@ -379,14 +444,15 @@ public class ClassifyingCalculationRunControllerTests
     }
 
     [TestMethod]
-    [DataRow(RunId, BillingReset.DraftBillingFile)]
-    [DataRow(RunId + 1, BillingReset.None)]
-    public async Task Changed_ShowsTheChange_AndWhatItResetForThisRun(int changedRunId, BillingReset expectedReset)
+    [DataRow(RunId, RunClassification.None, BillingReset.DraftBillingFile)]
+    [DataRow(RunId + 1, RunClassification.None, BillingReset.None)]
+    [DataRow(RunId, RunClassification.Test, BillingReset.None)]
+    public async Task Changed_ShowsTheChange_AndWhatItResetForThisRunAndClassification(int changedRunId, RunClassification changedTo, BillingReset expectedReset)
     {
         // Arrange
         var run = BuildRun(RunId);
         apiService.Setup(service => service.GetCalculatorRun(RunId)).ReturnsAsync(run);
-        httpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(changedRunId, BillingReset.DraftBillingFile));
+        httpContext.Session.SetObject(SessionConstants.ClassificationChanged, new ClassificationChanged(changedRunId, changedTo, BillingReset.DraftBillingFile));
         var controller = BuildController();
 
         // Act
